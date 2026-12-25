@@ -1,0 +1,28 @@
+// Email Workflow Example
+// Demonstrates safe email sending with error handling.
+
+// Tool declarations (note the trailing semicolon on each; required).
+tool send_email: {to: String, subject: String, body: String} -{Network}-> {message_id: String};
+tool get_contacts: String -{Read}-> List {email: String, name: String};
+
+// Send a notification to all contacts in a group, then count successes.
+// The program's final value cannot be a Result; we resolve it here
+// to an Int so the body has a non-Result type.
+let contacts_result = exec tool get_contacts "engineering" in
+match contacts_result {
+  Ok(contacts) =>
+    let send_to_contact = fn contact: {email: String, name: String} =>
+      exec tool send_email {
+        to = contact.email,
+        subject = "Update",
+        body = "Hello"
+      }
+    in
+    // traverse returns Result<List {message_id: String}, String>
+    // First error short-circuits, all successes collected.
+    match traverse send_to_contact contacts {
+      Ok(sent)  => fold (fn acc: Int => fn _: {message_id: String} => acc + 1) 0 sent,
+      Err(_)    => 0 - 1
+    },
+  Err(_) => 0 - 1
+}

@@ -1,0 +1,25 @@
+{
+  "scenario": "small",
+  "op": "holds_now",
+  "n_events": 10000,
+  "iterations": 450,
+  "ingest_ms": 8316.312064,
+  "seed": 12648430,
+  "fingerprint": {
+    "git_sha": "d8dc2db12dc9",
+    "hostname": "local-workstation",
+    "cpu_model": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "os_type": "Unix",
+    "word_size": 64,
+    "ocaml_version": "5.4.0"
+  },
+  "query": {
+    "label": "holds_now",
+    "count": 450,
+    "min_ms": 4.450304,
+    "p50_ms": 5.522944,
+    "p99_ms": 8.932864,
+    "max_ms": 9.850111999999999,
+    "mean_ms": 5.69014
+  }
+}

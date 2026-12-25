@@ -1,0 +1,11 @@
+; §21.5: OpenTelemetry tracing surface.  Span construction, sampling
+; gate, OTLP/HTTP-compatible JSON encoder, pluggable exporter, and
+; an OTLP/HTTP transport (otlp_http.ml) that POSTs span batches to a
+; configured endpoint.  The transport is hand-rolled HTTP/1.1 over
+; a TCP socket; no cohttp dependency.
+
+(library
+ (name neodymem_tracing)
+ (public_name neodymem.tracing)
+ (libraries unix threads.posix yojson neodymem.core neodymem.config)
+ (flags (:standard -w -27-32-33-37-39-26)))

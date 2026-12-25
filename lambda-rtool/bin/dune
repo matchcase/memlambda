@@ -1,0 +1,4 @@
+(executable
+ (name main)
+ (public_name lambda_rtool)
+ (libraries lambda_rtool yojson unix))

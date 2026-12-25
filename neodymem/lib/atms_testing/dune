@@ -1,0 +1,9 @@
+; §17.5: test-only counterpart to neodymem.atms.  Excluded from
+; release builds via tool/check_release_link.sh.
+
+(library
+ (name neodymem_atms_testing)
+ (public_name neodymem.atms_testing)
+ (wrapped false)
+ (libraries neodymem.core neodymem.atms)
+ (flags (:standard -w -27-32-33-37-39-26)))

@@ -1,0 +1,23 @@
+;; Neodymem v1 top ontology (§8.4).
+;; This file is loaded by Dl.load_tbox at substrate startup.
+;; Specialization concepts may be added beneath these via
+;; `neodymem extend-tbox`; the 13 axioms below are pinned.
+
+(tbox
+  (subsumes Episode    (some has_outcome Outcome))
+  (subsumes Belief     (some has_label AssumptionLabel))
+  (subsumes Belief     (some asserts_proposition Proposition))
+  (subsumes Justification (some justifies Belief))
+  (subsumes Event      (some happens_at Time))
+  (subsumes Fluent     (some predicate_arity_at_least_1 Top))
+  (subsumes Skill      (some has_signature LambdaRToolType))
+  (subsumes Skill      (and (some has_pre  FluentPattern)
+                            (some has_post FluentPattern)))
+  (subsumes Mop        (some defines_skill_template Skill))
+  (subsumes Agent      (and Top (not Object)))
+  (subsumes Object     (and Top (not Agent)))
+  (subsumes Role       (and (some role_of Event)
+                            (some role_filler Top)))
+  (subsumes Context    (some defines_world AssumptionSet))
+  (disjoint Agent Object)
+  (disjoint RealContext HypotheticalContext))

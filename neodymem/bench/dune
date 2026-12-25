@@ -1,0 +1,10 @@
+; §19 benchmark harness: library half.  The runnable lives in
+; bin/neodymem_bench.ml.  This library hosts timing primitives,
+; scenario generators, and per-op runners.
+
+(library
+ (name neodymem_bench)
+ (public_name neodymem.bench)
+ (libraries unix yojson neodymem.core neodymem.api neodymem.store
+            neodymem.atms neodymem.ec)
+ (flags (:standard -w -27-32-33-37-39-26)))

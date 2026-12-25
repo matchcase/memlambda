@@ -1,0 +1,4 @@
+(library
+ (name role_corpus)
+ (libraries neodymem.core neodymem.extract)
+ (flags (:standard -w -27-32-33-37-39-26)))

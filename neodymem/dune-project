@@ -1,0 +1,37 @@
+(lang dune 3.0)
+
+(name neodymem)
+
+(generate_opam_files true)
+
+(source
+ (github matchcase/neodymem))
+
+(authors "neodymem authors")
+
+(maintainers "neodymem authors")
+
+(license MIT)
+
+(documentation https://github.com/matchcase/neodymem)
+
+(package
+ (name neodymem)
+ (synopsis "Neuro-symbolic memory substrate for agentic systems")
+ (description
+  "neodymem is a single-process OCaml library + daemon implementing the engineering spec in NEODYMEM.md: ATMS focused worlds, Event Calculus, DL classifier, brand-distinct hypothetical contexts, λ-RTool integration. M0 milestone: skeleton + core types + store with LMDB env + writer queue + bin/neodymem with init and daemon subcommands.")
+ (depends
+  (ocaml (>= 5.2.0))
+  (dune (>= 3.0))
+  (cmdliner (>= 2.0))
+  (lwt (>= 5.0))
+  (lmdb (>= 1.1))
+  (bin_prot (>= 0.16))
+  (ppx_bin_prot (>= 0.16))
+  (sexplib0 (>= 0.16))
+  (ppx_sexp_conv (>= 0.16))
+  (digestif (>= 1.2))
+  (yojson (>= 2.0))
+  (lambda_rtool (>= 0.2.1))
+  (alcotest :with-test)
+  (qcheck-alcotest :with-test)))

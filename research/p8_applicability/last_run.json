@@ -1,0 +1,1252 @@
+{
+  "budgets": {
+    "candidate_generation": 5,
+    "execution_per_selector": 30
+  },
+  "candidates": [
+    {
+      "authority": [
+        "alpha"
+      ],
+      "body": {
+        "day": "mon",
+        "limit": 10,
+        "service": "alpha"
+      },
+      "cid": "exact-alpha-10-mon",
+      "guard": {
+        "days": [
+          "mon"
+        ],
+        "limits": [
+          10
+        ],
+        "services": [
+          "alpha"
+        ]
+      },
+      "retrieval_score": 0.4,
+      "token_length": 7,
+      "version": "service-limit-day/v1"
+    },
+    {
+      "authority": [
+        "alpha"
+      ],
+      "body": {
+        "day": null,
+        "limit": null,
+        "service": "alpha"
+      },
+      "cid": "similar-alpha-any",
+      "guard": {
+        "days": null,
+        "limits": null,
+        "services": [
+          "alpha"
+        ]
+      },
+      "retrieval_score": 0.9,
+      "token_length": 4,
+      "version": "service-limit-day/v1"
+    },
+    {
+      "authority": [
+        "alpha",
+        "beta"
+      ],
+      "body": {
+        "day": null,
+        "limit": null,
+        "service": null
+      },
+      "cid": "breadth-dynamic",
+      "guard": {
+        "days": null,
+        "limits": null,
+        "services": [
+          "alpha",
+          "beta"
+        ]
+      },
+      "retrieval_score": 0.6,
+      "token_length": 5,
+      "version": "service-limit-day/v1"
+    },
+    {
+      "authority": [
+        "alpha",
+        "beta"
+      ],
+      "body": {
+        "day": null,
+        "limit": null,
+        "service": "beta"
+      },
+      "cid": "negative-wrong-beta",
+      "guard": {
+        "days": null,
+        "limits": null,
+        "services": [
+          "alpha",
+          "beta"
+        ]
+      },
+      "retrieval_score": 0.55,
+      "token_length": 4,
+      "version": "service-limit-day/v1"
+    },
+    {
+      "authority": [
+        "alpha",
+        "beta"
+      ],
+      "body": {
+        "day": null,
+        "limit": null,
+        "service": null
+      },
+      "cid": "breadth-padded",
+      "guard": {
+        "days": null,
+        "limits": null,
+        "services": [
+          "alpha",
+          "beta"
+        ]
+      },
+      "retrieval_score": 0.6,
+      "token_length": 12,
+      "version": "service-limit-day/v1"
+    }
+  ],
+  "domain": [
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "mon",
+      "limit": 10,
+      "service": "alpha",
+      "sid": "s00"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "fri",
+      "limit": 10,
+      "service": "alpha",
+      "sid": "s01"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "mon",
+      "limit": 25,
+      "service": "alpha",
+      "sid": "s02"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "fri",
+      "limit": 25,
+      "service": "alpha",
+      "sid": "s03"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "mon",
+      "limit": 50,
+      "service": "alpha",
+      "sid": "s04"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "fri",
+      "limit": 50,
+      "service": "alpha",
+      "sid": "s05"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "mon",
+      "limit": 10,
+      "service": "beta",
+      "sid": "s06"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "fri",
+      "limit": 10,
+      "service": "beta",
+      "sid": "s07"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "mon",
+      "limit": 25,
+      "service": "beta",
+      "sid": "s08"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "fri",
+      "limit": 25,
+      "service": "beta",
+      "sid": "s09"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "mon",
+      "limit": 50,
+      "service": "beta",
+      "sid": "s10"
+    },
+    {
+      "authorized": [
+        "alpha",
+        "beta"
+      ],
+      "day": "fri",
+      "limit": 50,
+      "service": "beta",
+      "sid": "s11"
+    }
+  ],
+  "domain_version": "service-limit-day/v1",
+  "limitations": [
+    "finite 12-scenario mechanics model",
+    "uniform scenario counting, not task-frequency weighted",
+    "no LLM, tool, or remote authority calls",
+    "authority is modeled, not remotely rechecked",
+    "final partition outcomes are computed only after the winner is frozen",
+    "conclusions are domain-scoped, not universal program equivalence",
+    "not a production promotion or generalization certificate"
+  ],
+  "partitions": {
+    "final": [
+      "s01",
+      "s10",
+      "s04",
+      "s09"
+    ],
+    "selection": [
+      "s02",
+      "s06",
+      "s08",
+      "s07"
+    ],
+    "train": [
+      "s11",
+      "s03",
+      "s00",
+      "s05"
+    ]
+  },
+  "results": [
+    {
+      "abstained": false,
+      "eligible_after_training": [
+        "exact-alpha-10-mon",
+        "similar-alpha-any",
+        "breadth-dynamic",
+        "negative-wrong-beta",
+        "breadth-padded"
+      ],
+      "excluded": [
+        {
+          "cid": "negative-wrong-beta",
+          "reason": "observed_violation"
+        }
+      ],
+      "execution_budget": 30,
+      "execution_used": 30,
+      "final": {
+        "all_attempted": 4.0,
+        "count_abstention": 0.0,
+        "count_false_applicability": 0.0,
+        "count_match": 0.0,
+        "count_notmatch": 2.0,
+        "count_unknown": 2.0,
+        "false_applicability_rate": 0.0,
+        "task_correct_coverage": 0.0,
+        "unknown_rate": 0.5
+      },
+      "selected": "exact-alpha-10-mon",
+      "strategy": "exact",
+      "validation_observations": {
+        "breadth-dynamic": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "breadth-padded": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "exact-alpha-10-mon": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "negative-wrong-beta": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "similar-alpha-any": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ]
+      }
+    },
+    {
+      "abstained": false,
+      "eligible_after_training": [
+        "exact-alpha-10-mon",
+        "similar-alpha-any",
+        "breadth-dynamic",
+        "negative-wrong-beta",
+        "breadth-padded"
+      ],
+      "excluded": [
+        {
+          "cid": "negative-wrong-beta",
+          "reason": "observed_violation"
+        }
+      ],
+      "execution_budget": 30,
+      "execution_used": 30,
+      "final": {
+        "all_attempted": 4.0,
+        "count_abstention": 0.0,
+        "count_false_applicability": 0.0,
+        "count_match": 2.0,
+        "count_notmatch": 0.0,
+        "count_unknown": 2.0,
+        "false_applicability_rate": 0.0,
+        "task_correct_coverage": 0.5,
+        "unknown_rate": 0.5
+      },
+      "selected": "similar-alpha-any",
+      "strategy": "similarity",
+      "validation_observations": {
+        "breadth-dynamic": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "breadth-padded": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "exact-alpha-10-mon": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "negative-wrong-beta": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "similar-alpha-any": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ]
+      }
+    },
+    {
+      "abstained": false,
+      "eligible_after_training": [
+        "exact-alpha-10-mon",
+        "similar-alpha-any",
+        "breadth-dynamic",
+        "negative-wrong-beta",
+        "breadth-padded"
+      ],
+      "excluded": [
+        {
+          "cid": "negative-wrong-beta",
+          "reason": "observed_violation"
+        }
+      ],
+      "execution_budget": 30,
+      "execution_used": 30,
+      "final": {
+        "all_attempted": 4.0,
+        "count_abstention": 0.0,
+        "count_false_applicability": 0.0,
+        "count_match": 2.0,
+        "count_notmatch": 0.0,
+        "count_unknown": 2.0,
+        "false_applicability_rate": 0.0,
+        "task_correct_coverage": 0.5,
+        "unknown_rate": 0.5
+      },
+      "selected": "similar-alpha-any",
+      "strategy": "token_length",
+      "validation_observations": {
+        "breadth-dynamic": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "breadth-padded": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "exact-alpha-10-mon": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "negative-wrong-beta": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "similar-alpha-any": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ]
+      }
+    },
+    {
+      "abstained": false,
+      "eligible_after_training": [
+        "exact-alpha-10-mon",
+        "similar-alpha-any",
+        "breadth-dynamic",
+        "negative-wrong-beta",
+        "breadth-padded"
+      ],
+      "excluded": [
+        {
+          "cid": "negative-wrong-beta",
+          "reason": "observed_violation"
+        }
+      ],
+      "execution_budget": 30,
+      "execution_used": 30,
+      "final": {
+        "all_attempted": 4.0,
+        "count_abstention": 0.0,
+        "count_false_applicability": 0.0,
+        "count_match": 4.0,
+        "count_notmatch": 0.0,
+        "count_unknown": 0.0,
+        "false_applicability_rate": 0.0,
+        "task_correct_coverage": 1.0,
+        "unknown_rate": 0.0
+      },
+      "selected": "breadth-dynamic",
+      "strategy": "breadth",
+      "validation_observations": {
+        "breadth-dynamic": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "breadth-padded": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "exact-alpha-10-mon": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "negative-wrong-beta": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "similar-alpha-any": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ]
+      }
+    },
+    {
+      "abstained": false,
+      "eligible_after_training": [
+        "exact-alpha-10-mon",
+        "similar-alpha-any",
+        "breadth-dynamic",
+        "negative-wrong-beta",
+        "breadth-padded"
+      ],
+      "excluded": [
+        {
+          "cid": "negative-wrong-beta",
+          "reason": "observed_violation"
+        }
+      ],
+      "execution_budget": 30,
+      "execution_used": 30,
+      "final": {
+        "all_attempted": 4.0,
+        "count_abstention": 0.0,
+        "count_false_applicability": 0.0,
+        "count_match": 4.0,
+        "count_notmatch": 0.0,
+        "count_unknown": 0.0,
+        "false_applicability_rate": 0.0,
+        "task_correct_coverage": 1.0,
+        "unknown_rate": 0.0
+      },
+      "selected": "breadth-dynamic",
+      "strategy": "breadth_counterexample",
+      "validation_observations": {
+        "breadth-dynamic": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "breadth-padded": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "exact-alpha-10-mon": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "notmatch",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "negative-wrong-beta": [
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "false_applicability",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ],
+        "similar-alpha-any": [
+          {
+            "outcome": "unknown",
+            "partition": "train",
+            "sid": "s11"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s03"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s00"
+          },
+          {
+            "outcome": "match",
+            "partition": "train",
+            "sid": "s05"
+          },
+          {
+            "outcome": "match",
+            "partition": "selection",
+            "sid": "s02"
+          },
+          {
+            "outcome": "unknown",
+            "partition": "selection",
+            "sid": "s06"
+          }
+        ]
+      }
+    }
+  ],
+  "schema": "p8-applicability/v2",
+  "seed": 17,
+  "selector_inputs": {
+    "final_partition_used_during_selection": false,
+    "heldout_labels": false,
+    "ranking_oracle_calls": 0,
+    "selection_partition_used": true,
+    "shared_budget_across_candidates": true,
+    "training_partition_used": true
+  }
+}

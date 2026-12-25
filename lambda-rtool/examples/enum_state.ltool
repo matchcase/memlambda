@@ -1,0 +1,38 @@
+// Enum refinement: closed string/int sets used as state machines.
+//
+// `String<{"OPEN","SHIPPED","CLOSED"}>` is a String whose only
+// inhabitants are those three literals.  Subtyping is set inclusion,
+// so a literal "OPEN" subtypes the enum, and the singleton {"OPEN"}
+// subtypes the wider {"OPEN","SHIPPED","CLOSED"}.
+//
+// Failure mode prevented: passing an order through a state transition
+// that doesn't exist in the workflow ("PENDING" → "ARCHIVED"), or a
+// typo like "shipped" vs "SHIPPED".  In Python both go undetected
+// until the backend rejects the payload.
+
+tool get_status: {order_id: String}
+  -{Read}-> {state: String<{"OPEN","SHIPPED","CLOSED"}>};
+
+// transition's input is the *narrower* enum: only orders currently
+// OPEN can transition.  Pass a CLOSED state and the type checker
+// rejects the call before any tool runs.
+tool transition: {order_id: String, current: String<{"OPEN"}>}
+  -{Write}-> {state: String<{"SHIPPED","CLOSED"}>};
+
+let order = "ord-42" in
+
+match exec tool get_status {order_id = order} {
+  Ok(s) =>
+    // The closed grammar of enum refinements gives us a tight `if`
+    // discipline: each comparison narrows the matched branch.  Only
+    // the "OPEN" branch may call transition, so the rest of the
+    // enum is statically inert here.
+    if s.state == "OPEN" then
+      match exec tool transition {order_id = order, current = "OPEN"} {
+        Ok(t) => t.state,
+        Err(e) => e
+      }
+    else
+      s.state,
+  Err(e) => e
+}

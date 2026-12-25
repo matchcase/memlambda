@@ -1,0 +1,41 @@
+// Declared SQL sink with a host-provided template.
+// The host supplies a fixed query with one ?:Literal slot and is
+// responsible for implementing the declared sanitiser correctly.
+// See agent/demo_real.py for a working SQLite host.
+
+// User-defined sanitiser (introduces an Audit obligation): turn raw
+// input into a typed SQL literal fragment, or fail with a typed reason.
+sanitizer escape_sql : String<raw>
+  -{Pure}-> Result<String<sink=SQL[Fragment(Literal)]>, String<{"BadInput"}>>;
+
+// Tool that returns raw user input; it's the actual untrusted source.
+tool read_user_input: Unit -{Read}-> String<raw>;
+
+tool user_template: Unit -{Pure}-> String<sink=SQL[Template]>;
+
+// Query tool: its argument type forces a fully-typed SQL[Final] string.
+tool run_query: {sql: String<sink=SQL[Final]>} -{Read}-> {row_count: Int};
+
+// Step 1: pull raw input.  The closed grammar makes us match on Result.
+match exec tool read_user_input () {
+  Ok(raw_name) =>
+    // Step 2: sanitise raw → SQL[Fragment(Literal)] (or fail typed).
+    match (escape_sql raw_name) {
+      Ok(name_lit) =>
+        // Step 3: match the template call and the runtime slot checks.
+        match exec tool user_template () {
+          Ok(tmpl) =>
+            match template_sql tmpl [sql_lit_frag name_lit] {
+              Ok(query) =>
+                match exec tool run_query {sql = query} {
+                  Ok(r) => r.row_count,
+                  Err(_) => 0 - 1
+                },
+              Err(_) => 0 - 1
+            },
+          Err(_) => 0 - 1
+        },
+      Err(_) => 0 - 1
+    },
+  Err(_) => 0 - 1
+}

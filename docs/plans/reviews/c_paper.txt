@@ -1,0 +1,70 @@
+### STATUS: DONE
+### ---- cleaned output ----
+
+> build · qwen3.7-max
+
+**VERDICT**: This is a technically rich system with a genuinely unusual combination of ideas (refinement-typed IR for LLM emissions + ATMS/event-calculus memory). Executed perfectly, it would be a borderline accept at a security-flavored venue (the taint/sink story is clean and the crash-resume story is novel for LLM agents) but likely a reject at a pure ML/agents venue where the eval (entirely self-constructed, no external benchmarks, no comparison to guardrails frameworks) would not survive Reviewer 2. The paper tries to be four papers in one (type system + memory system + crash recovery + longitudinal eval) and 10 pages is not enough to do any of them justice at the depth a top venue demands.
+
+**OVERCLAIMS**:
+
+1. **"Hostile tool data cannot reach protected sinks (statically)"**: The Pattern refinement kind is explicitly *runtime-verified at tool boundary*. This is not static. A reviewer will write: "The authors claim static enforcement but their own §3 admits runtime checks for Pattern. The boundary between static and dynamic enforcement is not cleanly drawn and the claim overstates what the type system delivers."
+
+2. **"Exactly-once effects" (C2)**: The experiment is 20 trials per kill-point with SIGKILL injection. This demonstrates crash recovery works in tested scenarios; it does not establish exactly-once semantics as a property. A reviewer will write: "Exactly-once is a formal guarantee (idempotence + at-least-once delivery). The experiment shows it worked 20 times. Where is the proof, or at minimum, the failure-mode taxonomy for the cases it doesn't cover (e.g., tool-side partial writes, network timeouts mid-execution)?"
+
+3. **"100+ episodes" = "long-horizon"**: 100 scripted episodes with 10 injected contradictions is a stress test, not a long-horizon deployment. A reviewer will write: "The longitudinal experiment is entirely synthetic with a scripted workload generator. Real long-horizon agents face distribution shift, evolving user intent, and open-ended task sequences. 100 episodes of a scripted workload is closer to a unit test than a longitudinal study."
+
+4. **"Economically" (C4)**: No cost threshold is defined. If repair takes 5 rounds and 10k tokens per task, is that economic? The plan reports repair-round distributions and token cost but never defines the acceptance criterion. A reviewer will write: "The paper claims LLMs can target the IR 'economically' but provides no baseline for what constitutes acceptable cost. Compared to direct Python generation with no type-checking, what is the token overhead? This number is never reported."
+
+5. **"Accumulated contradictions surface as auditable revisions" (C3)**: The metric "stale-belief actions taken" is never precisely defined. Who adjudicates whether an action cited a retracted fact? Is it automated or human-coded? A reviewer will write: "The dependent variable in C3 is underspecified. Without a clear operationalization of 'stale-belief action,' the experiment is not reproducible."
+
+**NOVELTY ATTACKS**:
+
+1. **C1 (taint/sink for injection)**: Jif (Myers & Liskov 1997), FlowCaml, and decades of information-flow type systems already prevent exactly this class of bug. The plan acknowledges this in related work but the novelty argument ("we apply it to LLM-emitted programs") is thin; any system that typechecks LLM output against a taint-aware signature would achieve the same property. The paper must argue that the *agent loop integration* (repair cycle, tool signature design, the specific refinement grammar) is the contribution, not the type discipline itself.
+
+2. **C2 (crash recovery)**: Exactly-once semantics via linear tokens is essentially session types / linear logic applied to effect tracking. The "linear tokens !T" from λ-Tool are described as preventing unsafe retries; this is known technology (Linear Haskell, Rust's ownership, session-typed channels). The novelty must rest on the *integration* of linear effect tracking with durable episode memory for LLM agents specifically, and the paper must show this integration solves a problem that simpler checkpointing (e.g., LangGraph's built-in persistence) cannot.
+
+3. **C3 (ATMS + event calculus for memory)**: de Kleer's ATMS is from 1986. Event calculus is from 1986. Combining them is not novel; the AI planning community has done this for decades (e.g., Shanahan's event calculus with ramifications). The novelty claim must be that this is the first *operationalization as LLM agent memory with durability guarantees*, but then the paper must compare against MemGPT/Letta (which has durable tiered memory) and Mem0 (which has memory revision) and explain what justified belief maintenance provides that their simpler approaches do not.
+
+4. **C4 (LLMs targeting typed IRs)**: DSPy, LMQL, Guidance, and outlines all constrain LLM output to structured grammars. The claim that LLMs can "economically" target a typed IR must position against these: they achieve structural validity by construction (constrained decoding), which is arguably stronger than emit-then-typecheck-then-repair. The paper must argue why post-hoc typechecking + repair is preferable to constrained generation.
+
+**EVAL FLAWS**:
+
+1. **Baseline is too weak.** "Python may use any stdlib defense" means the baseline can use `sqlite3` parameterized queries (which trivially prevent SQL injection) or raw string formatting (which doesn't). The baseline's behavior depends entirely on what the LLM emits, which depends on the prompt. Fix: define two Python baselines (one with explicit defensive coding instructions in the prompt, one without), and report both.
+
+2. **No comparison to guardrails frameworks.** NeMo Guardrails, Guardrails AI, and Instructor all provide runtime validation of LLM outputs. The paper compares against raw Python but not against the actual deployed solutions a practitioner would use. Fix: add at least one guardrails-framework condition to the C1 experiment, even if only on a subset of tasks.
+
+3. **Extractor is an uncontrolled confound.** `extractor.py` converts English to propositions via an LLM call. If the extractor hallucinates, memory is corrupted at ingestion; no amount of ATMS or type checking catches this. The C3 experiment depends on extractor quality but the plan never measures or controls it. Fix: measure extractor precision/recall on a held-out set of teaching utterances and report it; or use scripted (non-LLM) extraction for the C3 workload to isolate the memory system.
+
+4. **C2 statistical power is insufficient.** 20 trials per kill-point × 4 kill-points = 80 trials total. If the true failure rate is 5%, you'd expect 1 failure in 20 trials, but the Wilson interval on 0/20 is [0, 0.17], meaning you cannot distinguish 0% from 15% failure. Fix: increase to 50+ trials per kill-point, or report confidence intervals and explicitly state what failure rate the experiment is powered to detect.
+
+5. **C3 baseline is a strawman.** "Append-only memory with no revision" is not a system anyone would deploy. The relevant comparison is: (a) overwrite-in-place memory (last-write-wins, no history), (b) MemGPT-style tiered memory, (c) simple RAG with chunk retrieval. Fix: add at least one realistic baseline that a practitioner might actually use.
+
+6. **No end-to-end latency or throughput measurement.** The plan never reports how long a task takes (synthesis + typecheck + repair + execution + memory commit). For a paper about "an agent you can leave running," wall-clock performance matters. Fix: add a latency breakdown table (median and p95 per phase) for at least the C1 task suite.
+
+7. **Prompt confound is acknowledged but not addressed.** The predecessor paper admitted prompt confound as a threat. This paper inherits it and adds more complex prompts (refinement types, memory context). Fix: report at least one condition where prompts are varied systematically (e.g., with/without refinement hints) to bound the effect.
+
+**STRUCTURE**:
+
+1. **§3 and §4 (typed actions + justified memory) are each 2pp but contain theorem statements and proof sketches.** Two pages is not enough for a theorem + proof sketch + worked example + honesty notes for either system. Either cut one theorem per section or expand to 2.5pp each and compress the intro.
+
+2. **§5 (long-running operation, 1.5pp) is undersized for C2.** Crash-resume with linear tokens, checkpoint design, resume decision table, and the compound-crash protocol all need space. This section will either be hand-wavy or overflow into the eval. Fix: merge §5 into §4 (durability is a memory-system property) and give the freed space to eval.
+
+3. **The worked example as "connective tissue" is good but the staging-database scenario is never fully specified in the plan.** If it's doing heavy lifting across 4 sections, it needs to be bulletproof. Specify it now or risk it becoming a distraction during writing.
+
+4. **Related work (§7, 1pp) is doing too much.** Four axes × one paragraph each means 150 words per axis, not enough to position against DSPy/LMQL (constrained generation), MemGPT (durable memory), or guardrails frameworks. Fix: cut to three axes (drop refinement types; cite Liquid Haskell/F* in a sentence) and use the space for the constrained-generation comparison, which is the most dangerous related work.
+
+5. **Threats to validity (§8, 0.5pp) is too short.** The plan lists five threats in §5 but the section gets half a page. The extractor confound alone deserves a paragraph. Fix: 0.75pp minimum.
+
+**MISSING**:
+
+- A formal threat model. The paper makes security-flavored claims (injection prevention, crash safety) but never states what the adversary controls (the tool data? the LLM? the environment?) and what is trusted (tool signatures? the typechecker? the daemon?). This is table stakes for a security venue.
+- A "what the type system cannot prevent" section. The plan mentions steering (the model can emit a *different* well-typed program) but doesn't enumerate: logic errors, wrong tool selection, hallucinated tool signatures, extractor errors, denial-of-service via repair loops.
+- Tool signature trust. The entire type system rests on tool signatures being correct. If a tool declares `returns Int<1..100>` but actually returns 200, the type system is unsound at the boundary. The plan mentions "runtime boundary checks" for Pattern but not for Range/Length/Brand. This gap needs a dedicated paragraph and an experiment condition.
+- Comparison to constrained decoding (DSPy, LMQL, outlines). This is the most obvious alternative architecture and is entirely absent.
+- Cost analysis: total tokens and wall-clock time per task vs. direct Python generation. Without this, "economically" is unsubstantiated.
+- A reproducibility plan beyond "one-command tables." LLM APIs change, models are deprecated, and costs vary. The artifact must specify model versions, temperature, and prompt hashes.
+- Discussion of what happens when the repair loop doesn't converge. Is there a max-repair budget? What does the agent do when it's exceeded? This is a real failure mode for long-running operation.
+
+__REVIEW_COMPLETE__
+
+(user@workstation:~/memlambda)‣ (user@workstation:~/memlambda)‣

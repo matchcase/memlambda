@@ -1,0 +1,15 @@
+{
+  "comment": "I-RET-4 query set.  Each query exact-matches one document substring; the gold standard is the bid of that document.  Recall@8 measured against this gold set must be ≥ 0.7 (NEODYMEM.md:2406).",
+  "queries": [
+    { "qid": "q1",  "query": "the capital of france is paris a global city",                    "k": 8 },
+    { "qid": "q2",  "query": "the capital of japan is tokyo a busy metropolis",                 "k": 8 },
+    { "qid": "q3",  "query": "the nile river flows through northeastern africa for thousands of miles", "k": 8 },
+    { "qid": "q4",  "query": "the yangtze river is the longest waterway in china",              "k": 8 },
+    { "qid": "q5",  "query": "mars is the fourth planet from the sun and is reddish in color",  "k": 8 },
+    { "qid": "q6",  "query": "saturn has a prominent ring system made mostly of ice particles", "k": 8 },
+    { "qid": "q7",  "query": "the octopus is a marine cephalopod with eight arms and remarkable intelligence", "k": 8 },
+    { "qid": "q8",  "query": "the pangolin is a scaled mammal that feeds on ants and termites", "k": 8 },
+    { "qid": "q9",  "query": "sushi is a japanese dish of vinegared rice and assorted toppings", "k": 8 },
+    { "qid": "q10", "query": "curry is a category of dishes built around spice mixtures and stews", "k": 8 }
+  ]
+}

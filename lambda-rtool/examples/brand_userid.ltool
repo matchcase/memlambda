@@ -1,0 +1,45 @@
+// Brand refinement: nominal IDs that look like Strings but aren't
+// interchangeable with arbitrary Strings (or with sibling brands).
+//
+// `brand B : T;` declares a fresh nominal subtype of base T.  The only
+// way to mint a B is a `coercion` whose Pure body has a *non-trivial*
+// input refinement (Pattern, Enum, or Range).  This forces the LLM to
+// gate every UserId creation on a parser/format check; an unrefined
+// String<:UserId> does not exist.
+//
+// Failure mode prevented: passing a customer string into a userId slot
+// (or vice versa) and getting a runtime KeyError when the wrong row
+// type comes back.
+
+brand UserId : String;
+brand OrderId : String;
+
+// Mint coercions.  Inputs are pattern-refined: only String<pat=UUID>
+// can become a UserId, only String<pat=Slug> can become an OrderId.
+// `coercion` declarations must be Pure; they are checked statically
+// and emit an Audit obligation listing the named site.
+coercion mint_user  : String<pat=UUID> -{Pure}-> String<:UserId>;
+coercion mint_order : String<pat=Slug> -{Pure}-> String<:OrderId>;
+
+// Tools speak the brand vocabulary directly.  fetch_profile cannot
+// be called with an OrderId, and place_order cannot be called with
+// a UserId; the type checker catches this at compile time.
+tool fetch_profile: {user: String<:UserId>}
+                      -{Read}-> {name: String, email: String};
+tool place_order:   {customer: String<:UserId>, sku: String<:OrderId>}
+                      -{Write}-> {order_id: String};
+
+// Inputs arrive as plain raw String values; the surface literals here
+// satisfy the input pattern (UUID v4 / kebab-slug) so the coercions
+// admit them.  A non-matching literal would be rejected at the call.
+let uid = mint_user "550e8400-e29b-41d4-a716-446655440000" in
+let sku = mint_order "blue-widget-large" in
+
+match exec tool fetch_profile {user = uid} {
+  Ok(profile) =>
+    match exec tool place_order {customer = uid, sku = sku} {
+      Ok(receipt) => receipt.order_id,
+      Err(e) => e
+    },
+  Err(e) => e
+}

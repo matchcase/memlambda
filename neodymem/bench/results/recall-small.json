@@ -1,0 +1,25 @@
+{
+  "scenario": "small",
+  "op": "recall",
+  "n_events": 10000,
+  "iterations": 450,
+  "ingest_ms": 8560.603136,
+  "seed": 12648430,
+  "fingerprint": {
+    "git_sha": "d8dc2db12dc9",
+    "hostname": "local-workstation",
+    "cpu_model": "AMD Ryzen AI 9 HX 370 w/ Radeon 890M",
+    "os_type": "Unix",
+    "word_size": 64,
+    "ocaml_version": "5.4.0"
+  },
+  "query": {
+    "label": "recall",
+    "count": 450,
+    "min_ms": 0.003584,
+    "p50_ms": 0.004864,
+    "p99_ms": 0.007168,
+    "max_ms": 0.164864,
+    "mean_ms": 0.005086
+  }
+}

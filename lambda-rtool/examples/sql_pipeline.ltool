@@ -1,0 +1,17 @@
+// SQL Pipeline Example
+// Demonstrates safe database operations with mandatory error handling.
+
+// Tool declarations (note the trailing semicolon on each; required).
+tool query: String -{Read}-> {rows: List {id: Int, name: String}};
+tool insert: {table: String, data: {name: String}} -{Write}-> {inserted_id: Int};
+
+// Main program: query users, count them.
+// The program's final value cannot be a Result; we resolve to Int.
+let users_result = exec tool query "SELECT id, name FROM users" in
+match users_result {
+  Ok(result) =>
+    // result.rows is statically known to have id and name fields.
+    let names = map (fn row: {id: Int, name: String} => row.name) result.rows in
+    fold (fn acc: Int => fn _: String => acc + 1) 0 names,
+  Err(_) => 0 - 1
+}

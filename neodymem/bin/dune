@@ -1,0 +1,8 @@
+(executables
+ (names neodymem bench_cli bench_compare)
+ (public_names neodymem neodymem-bench neodymem-bench-compare)
+ (libraries unix lwt cmdliner threads.posix yojson neodymem.core
+            neodymem.store neodymem.dl neodymem.atms neodymem.ec
+            neodymem.retrieve neodymem.defaults neodymem.api
+            neodymem.tracing neodymem.bench)
+ (flags (:standard -w -27-32-33-37-39-26)))

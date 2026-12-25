@@ -1,0 +1,5 @@
+(library
+ (name neodymem_metrics)
+ (public_name neodymem.metrics)
+ (libraries neodymem.core)
+ (flags (:standard -w -27-32-33-37-39-26)))

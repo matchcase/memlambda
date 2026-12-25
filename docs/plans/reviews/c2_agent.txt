@@ -1,0 +1,37 @@
+### STATUS: DONE
+### ---- cleaned output ----
+
+> build · deepseek-v4-pro
+
+**VERDICT**: v2 is structurally coherent but not executable as written; T2.1 (intent-log resume) is an undefined dependency that §2, A4, §5 beat 3, and the work-item graph all require, and a builder opening this file alone cannot implement crash-resume. The weakest remaining part is A2 (prelude serializer), which is called "big" and a "real serializer" but is specified only by aspiration (“validate,” “lint,” “loud warnings”) with no wire format, TOML schema, or validation rules.
+
+**MUST**:
+
+1. **T2.1 missing definition (§2, A4, §5 beat 3, graph)**: Four sections treat T2.1 as a prerequisite, but the document never defines the intent-log format, checkpoint strategy, idempotency-key scheme, or resume protocol. If T2.1 lives in an external IMPROVEMENTS document, that dependency must be summarized here; if it has not been written, A4 and demo beat 3 are unimplementable.
+
+2. **Prelude serializer A2 is a promise, not a specification (§2, A3)**: v1 found the serializer underspecified; v2 calls it “explicit (large)” but provides no TOML schema, no mapping of TOML keys to λ-RTool surface syntax, no validation-rule catalog, and no definition of what “prelude-lint” detects. A builder would not know what output to produce.
+
+3. **Pi spike B0 has no contingency (§4)**: B0 correctly validates an unvalidated dependency, but B1–B4 proceed as if the spike will succeed. If pi cannot register custom tools or return structured JSON, Packaging B collapses; the plan records no alternative.
+
+4. **Linear-token consumption undefined for the executor (§2, project brief)**: The starter prelude includes “write_report (Write + linear token),” and the brief describes `!T` for retry-prevention, but the document never specifies who provisions tokens, how the executor tracks consumption, or how a consumed token is represented in the event calculus. Runtime semantics are missing.
+
+5. **False claim: “supervisor remains stateless” (§2)**: The text asserts “the supervisor remains stateless (v1 contradiction fixed)” because next-due became a fluent, but the supervisor still holds the LLM connection, poll descriptors, in-flight episodes, and repair-budget counters. The accurate claim is “scheduler state is durable”; the document still says the wrong thing.
+
+6. **Work-item graph omits A4 → A7 dependency (§7)**: The graph shows A4 feeds “demo beat 3,” but beat 3 is inside A7; the edge from A4 to A7 is missing. A builder following the graph could complete A7 before A4, then discover beat 3 is unbuildable.
+
+7. **Dogfood milestone B4 is not falsifiable (§4, B4)**: “50 episodes across ≥3 distinct standing tasks … with zero manual state repair” defines neither “episode” nor “manual state repair.” If a belief is wrong and corrected via `teach`, does that count? Without a definition, the milestone cannot be objectively judged.
+
+8. **Elapsed-time simulation unintegrated with event calculus (§5 beat 5 vs. §2)**: §2 makes next-due a fluent updated by event-calculus events; §5 says the overnight demo uses “elapsed-time simulation.” The document never states whether the simulator emits synthetic event-calculus events or bypasses the fluent system. An implementer cannot reconcile simulated time with durable fluents.
+
+**SHOULD**:
+
+1. Consecutive-failure threshold N and the synthesis-repair-budget R are named but never assigned values or a configuration mechanism (§2).
+2. `memd ask` honest-refusal format is unspecified; if `ask` supports `--json`, a machine-readable refusal shape matters, especially since the refusal is called a “demo beat” (§2).
+3. Version-handshake behavior on mismatch is not defined (“enforce it”; reject, warn, or negotiate?) (§A0).
+4. “Orphaned episodes” in doctor (A6) lacks a detection rule: timeout? open marker with no close? Both? (§A6).
+5. Starter prelude tools are listed but their relationship to user-defined `memd.toml` tools is ambiguous; are they built-in Python or also declared in a default TOML? (§2).
+6. Beat 4 contradiction scenario is not described; what two teachings create the contradiction? (§5 beat 4).
+
+__REVIEW_COMPLETE__
+
+(user@workstation:~/memlambda)‣ (user@workstation:~/memlambda)‣

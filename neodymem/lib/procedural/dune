@@ -1,0 +1,6 @@
+(library
+ (name neodymem_procedural)
+ (public_name neodymem.procedural)
+ (libraries neodymem.core neodymem.skill neodymem.store lambda_rtool)
+ (preprocess (pps ppx_sexp_conv ppx_bin_prot))
+ (flags (:standard -open Bin_prot.Std -open Sexplib0.Sexp_conv -open Neodymem_core -open Neodymem_skill -w -27-32-33-37-39-26)))

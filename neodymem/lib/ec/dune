@@ -1,0 +1,6 @@
+(library
+ (name neodymem_ec)
+ (public_name neodymem.ec)
+ (libraries digestif neodymem.core neodymem.atms)
+ (preprocess (pps ppx_sexp_conv ppx_bin_prot))
+ (flags (:standard -open Bin_prot.Std -open Sexplib0.Sexp_conv -open Neodymem_atms -w -27-32-33-37-39-26)))

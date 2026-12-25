@@ -1,0 +1,84 @@
+; §17.4 falsifier suite: adversarial tests per invariant.
+;
+; Single executable [falsifier_main] aggregates per-invariant
+; falsifiers via Alcotest test groups.  CI registers a [falsifiers]
+; alias so the suite runs as part of [dune runtest].
+
+(test
+ (name falsifier_main)
+ (deps (source_tree ../corpus/retrieval))
+ (libraries alcotest unix yojson neodymem.core neodymem.core_testing
+            neodymem.atms neodymem.atms_testing neodymem.store
+            neodymem.api neodymem.skill neodymem.extract
+            neodymem.retrieve neodymem.retrieve_testing
+            neodymem.procedural neodymem.hypo neodymem.dl
+            neodymem.entity neodymem.defaults neodymem.ec
+            lambda_rtool)
+ (modules falsifier_runner
+          falsifier_i_time_1
+          falsifier_i_time_2
+          falsifier_i_atms_1
+          falsifier_i_atms_3
+          falsifier_i_atms_2
+          falsifier_i_atms_4
+          falsifier_i_atms_2_cand
+          falsifier_i_atms_3_real
+          falsifier_i_atms_5
+          falsifier_i_atms_6
+          falsifier_i_atms_7
+          falsifier_i_atms_8
+          falsifier_i_atms_9
+          falsifier_i_ctx_1
+          falsifier_i_brand_1
+          falsifier_i_brand_2
+          falsifier_i_brand_3
+          falsifier_i_api_1
+          falsifier_i_api_2
+          falsifier_i_t10_1
+          falsifier_i_dl_1
+          falsifier_i_dl_2
+          falsifier_i_dl_3
+          falsifier_i_dl_4
+          falsifier_i_def_1
+          falsifier_i_def_2
+          falsifier_i_def_3
+          falsifier_i_def_4
+          falsifier_i_def_5
+          falsifier_i_ec_1
+          falsifier_i_ec_2
+          falsifier_i_ent_1
+          falsifier_i_ent_2
+          falsifier_i_ent_3
+          falsifier_i_ep_1
+          falsifier_i_ext_1
+          falsifier_i_ext_2
+          falsifier_i_ext_3
+          falsifier_i_ext_4
+          falsifier_i_hyp_1
+          falsifier_i_hyp_2
+          falsifier_i_hyp_3
+          falsifier_i_hyp_4
+          falsifier_i_log_1
+          falsifier_i_mop_1
+          falsifier_i_refine_1
+          falsifier_i_ret_1
+          falsifier_i_ret_2
+          falsifier_i_ret_3
+          falsifier_i_ret_4
+          falsifier_i_ret_5
+          falsifier_i_skl_1
+          falsifier_i_skl_2a
+          falsifier_i_skl_2b_in
+          falsifier_i_skl_2b_out
+          falsifier_i_skl_3
+          falsifier_i_skl_4
+          falsifier_i_skl_5
+          falsifier_i_snap_1
+          falsifier_i_skl_6
+          falsifier_i_skl_7
+          falsifier_i_skl_7_prime
+          falsifier_i_skl_9
+          falsifier_i_why_1
+          falsifier_i_why_2
+          falsifier_main)
+ (flags (:standard -w -27-32-33-37-39-26)))

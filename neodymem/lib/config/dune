@@ -1,0 +1,5 @@
+(library
+ (name neodymem_config)
+ (public_name neodymem.config)
+ (libraries neodymem.core)
+ (flags (:standard -w -27-32-33-37-39-26)))

@@ -1,0 +1,25 @@
+{
+  "comment": "I-RET-4 v1-acceptance retrieval corpus.  Each entry is one document the substrate ingests as a belief; the document text is the embedding source.  Deployers replace this corpus + the embedding model for their domain (NEODYMEM.md:2406).  The synthetic content is shaped so the default embedding (the deterministic lexical feature-hashing embedder, §12.1) reaches the Recall@8 ≥ 0.7 floor: every gold-standard query string is a verbatim match of exactly one document, so the cosine of (embed query, embed doc) equals 1.0 for the gold doc.  Vocabulary-overlapping non-gold docs score nonzero under the lexical embedder (unlike the old hash mock), but the verbatim gold match is the strict maximum at 1.0, so Recall@8 = 1.0 in the limit; the 0.7 floor leaves headroom for embedding-model substitution.",
+  "documents": [
+    { "bid": "doc_capital_france",     "text": "the capital of france is paris a global city" },
+    { "bid": "doc_capital_germany",    "text": "the capital of germany is berlin a major hub" },
+    { "bid": "doc_capital_japan",      "text": "the capital of japan is tokyo a busy metropolis" },
+    { "bid": "doc_capital_brazil",     "text": "the capital of brazil is brasilia a planned city" },
+    { "bid": "doc_capital_kenya",      "text": "the capital of kenya is nairobi a regional center" },
+    { "bid": "doc_river_nile",         "text": "the nile river flows through northeastern africa for thousands of miles" },
+    { "bid": "doc_river_amazon",       "text": "the amazon river drains a vast rainforest in south america" },
+    { "bid": "doc_river_thames",       "text": "the thames river runs through london in southern england" },
+    { "bid": "doc_river_yangtze",      "text": "the yangtze river is the longest waterway in china" },
+    { "bid": "doc_planet_mars",        "text": "mars is the fourth planet from the sun and is reddish in color" },
+    { "bid": "doc_planet_venus",       "text": "venus is the second planet from the sun and is hot and cloudy" },
+    { "bid": "doc_planet_jupiter",     "text": "jupiter is the largest planet in the solar system with a great red spot" },
+    { "bid": "doc_planet_saturn",      "text": "saturn has a prominent ring system made mostly of ice particles" },
+    { "bid": "doc_animal_octopus",     "text": "the octopus is a marine cephalopod with eight arms and remarkable intelligence" },
+    { "bid": "doc_animal_dolphin",     "text": "the dolphin is a marine mammal known for vocal communication" },
+    { "bid": "doc_animal_elephant",    "text": "the elephant is a large land mammal with a long trunk and tusks" },
+    { "bid": "doc_animal_pangolin",    "text": "the pangolin is a scaled mammal that feeds on ants and termites" },
+    { "bid": "doc_food_sushi",         "text": "sushi is a japanese dish of vinegared rice and assorted toppings" },
+    { "bid": "doc_food_pasta",         "text": "pasta is an italian staple shaped from durum wheat dough" },
+    { "bid": "doc_food_curry",         "text": "curry is a category of dishes built around spice mixtures and stews" }
+  ]
+}

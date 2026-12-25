@@ -1,0 +1,61 @@
+name: CI
+
+on:
+  push:
+    branches: [master, agent-system, "release/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  ocaml:
+    name: Build & test (OCaml)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install system libraries
+        run: sudo apt-get update && sudo apt-get install -y liblmdb-dev pkg-config
+
+      - uses: ocaml/setup-ocaml@v3
+        with:
+          ocaml-compiler: "5.3"
+          dune-cache: true
+
+      - name: Install dependencies
+        run: opam install --deps-only --with-test -y ./lambda-rtool ./neodymem
+
+      - name: Build
+        run: opam exec -- dune build
+
+      - name: Test
+        run: opam exec -- dune runtest --force
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+
+      - name: Run offline Python tests against the built binaries
+        run: |
+          python3 -m pip install pytest
+          python3 -m pytest -q
+
+  python:
+    name: Agent layer (syntax & imports)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.9"
+
+      # Keep the stdlib-only runtime import check separate from pytest.
+      - name: Compile all agent modules
+        run: python -m compileall -q agent
+
+      - name: Import check
+        run: |
+          cd agent
+          python -c "import llm, neodymem_client, extractor, synthesizer, executor, resume, skills, agent, memd, memd_tools, supervisor, demo_memd"

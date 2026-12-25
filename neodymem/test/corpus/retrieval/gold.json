@@ -1,0 +1,15 @@
+{
+  "comment": "I-RET-4 gold standard.  For each query, the set of bids that constitute a correct top-k retrieval.  Recall@8 = |retrieved ∩ gold| / |gold|.",
+  "gold": [
+    { "qid": "q1",  "bids": [ "doc_capital_france" ] },
+    { "qid": "q2",  "bids": [ "doc_capital_japan" ] },
+    { "qid": "q3",  "bids": [ "doc_river_nile" ] },
+    { "qid": "q4",  "bids": [ "doc_river_yangtze" ] },
+    { "qid": "q5",  "bids": [ "doc_planet_mars" ] },
+    { "qid": "q6",  "bids": [ "doc_planet_saturn" ] },
+    { "qid": "q7",  "bids": [ "doc_animal_octopus" ] },
+    { "qid": "q8",  "bids": [ "doc_animal_pangolin" ] },
+    { "qid": "q9",  "bids": [ "doc_food_sushi" ] },
+    { "qid": "q10", "bids": [ "doc_food_curry" ] }
+  ]
+}

@@ -1,0 +1,27 @@
+test_abstains_after_all_candidates_observed_violating (test_experiment.P8ExperimentTests.test_abstains_after_all_candidates_observed_violating) ... ok
+test_abstains_when_no_eligible_candidate (test_experiment.P8ExperimentTests.test_abstains_when_no_eligible_candidate) ... ok
+test_abstention_metrics_keep_held_out_denominator (test_experiment.P8ExperimentTests.test_abstention_metrics_keep_held_out_denominator) ... ok
+test_example_partitions_are_frozen_and_disjoint (test_experiment.P8ExperimentTests.test_example_partitions_are_frozen_and_disjoint) ... ok
+test_global_budget_upper_bound_counts_actual_oracle_calls (test_experiment.P8ExperimentTests.test_global_budget_upper_bound_counts_actual_oracle_calls) ... ok
+test_guard_coverage_does_not_call_oracle (test_experiment.P8ExperimentTests.test_guard_coverage_does_not_call_oracle) ... ok
+test_metadata_drives_behavior_not_cid (test_experiment.P8ExperimentTests.test_metadata_drives_behavior_not_cid) ... ok
+test_negative_budget_rejected (test_experiment.P8ExperimentTests.test_negative_budget_rejected) ... ok
+test_no_final_partition_observed_during_select (test_experiment.P8ExperimentTests.test_no_final_partition_observed_during_select) ... ok
+test_observations_are_partition_labeled_and_per_candidate (test_experiment.P8ExperimentTests.test_observations_are_partition_labeled_and_per_candidate) ... ok
+test_renaming_cid_preserves_behavior_and_breadth (test_experiment.P8ExperimentTests.test_renaming_cid_preserves_behavior_and_breadth) ... ok
+test_run_abstention_keeps_all_held_out_tasks (test_experiment.P8ExperimentTests.test_run_abstention_keeps_all_held_out_tasks) ... ok
+test_run_is_versioned_deterministic_and_complete (test_experiment.P8ExperimentTests.test_run_is_versioned_deterministic_and_complete) ... ok
+test_same_guard_same_breadth_regardless_body_and_token (test_experiment.P8ExperimentTests.test_same_guard_same_breadth_regardless_body_and_token) ... ok
+test_score_does_not_call_oracle (test_experiment.P8ExperimentTests.test_score_does_not_call_oracle) ... ok
+test_selection_observations_recheck_eligibility (test_experiment.P8ExperimentTests.test_selection_observations_recheck_eligibility) ... ok
+test_selector_inputs_describe_partition_use_accurately (test_experiment.P8ExperimentTests.test_selector_inputs_describe_partition_use_accurately) ... ok
+test_semantic_partitions_disjoint_and_group_reordered_authority (test_experiment.P8ExperimentTests.test_semantic_partitions_disjoint_and_group_reordered_authority) ... ok
+test_training_evaluations_are_charged_to_shared_budget (test_experiment.P8ExperimentTests.test_training_evaluations_are_charged_to_shared_budget) ... ok
+test_unknown_is_not_match_and_unauthorized_is_unknown (test_experiment.P8ExperimentTests.test_unknown_is_not_match_and_unauthorized_is_unknown) ... ok
+test_wrong_body_excluded_under_every_strategy (test_experiment.P8ExperimentTests.test_wrong_body_excluded_under_every_strategy) ... ok
+test_wrong_entity_only_for_mismatched_service (test_experiment.P8ExperimentTests.test_wrong_entity_only_for_mismatched_service) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 0.003s
+
+OK

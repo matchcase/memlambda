@@ -1,0 +1,7 @@
+(tests
+ (names test_m0 test_m1 test_m2 test_m3 test_m4 test_m5 test_m6 test_m7 test_m8 test_m9 test_m10 test_m10_5 test_m11_7_tracing test_embedding_lexical test_backpressure test_writer_completion test_api_durability test_atms_propagation)
+ (libraries alcotest astring unix yojson threads.posix neodymem.core neodymem.store neodymem.atms neodymem.ec neodymem.dl neodymem.retrieve neodymem.defaults neodymem.skill neodymem.procedural neodymem.hypo neodymem.extract neodymem.entity neodymem.api neodymem.config neodymem.metrics neodymem.tracing neodymem.core_testing
+            neodymem.atms_testing neodymem.dl_testing neodymem.hypo_testing
+            neodymem.retrieve_testing neodymem.defaults_testing
+            lambda_rtool role_corpus)
+ (flags (:standard -w -27-32-33-37-39-26)))

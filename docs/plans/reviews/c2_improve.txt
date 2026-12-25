@@ -1,0 +1,40 @@
+### STATUS: DONE
+### ---- cleaned output ----
+
+> build · deepseek-v4-pro
+
+VERDICT: v2 is executable at the work-item level, with the evaluation infrastructure (T0) finally addressing v1's critical blind spot and the intent-log redesign properly fixing the crash-resume circularity. The weakest remaining part is T0.2 (the benchmark that must carry the entire "long-running" thesis claim) whose workload design, contradiction-injection strategy, and scoring methodology are entirely qualitative, leaving a builder to invent the very thing the paper's headline table depends on.
+
+MUST (defects):
+
+1. **T0.2: Underspecified metric computation.** The description "episodes whose prompt included a memory retracted before the episode began; machine-checkable via justification refs" conflates presence-in-prompt with causal effect. A retracted belief appearing in a recall result but never used in synthesis would count as a "stale-belief action" under this definition, inflating the metric. The builder needs an operationalization: is it inclusion in the synthesis context window? Citation in the final program's justification frontier? Neither is specified.
+
+2. **T0.2: No workload specification.** "Scripted multi-episode workload (episodes ×100+, contradictions, restarts)" names a scale but not a domain, a fluent schema, a contradiction taxonomy (same-subject vs. same-predicate? user-taught vs. tool-observed?), or a ground-truth oracle. Without these, two builders produce two different T0.2s, and the results are not comparable across implementations. This is a paper-evaluation reproducibility defect.
+
+3. **T2.1: "Mid-commit" kill semantics undefined.** The kill-test matrix includes "mid-commit × {agent-only, agent+daemon}" but the document only specifies corrupt-frame policy for replay-on-open ("fail unless explicit skip env var"), not for a daemon SIGKILL during a writer-queue flush. If the daemon dies mid-commit, does the intent log show the intent or not? The agent's resume logic branches on presence/absence of the intent record; an ambiguous case makes the resume decision non-deterministic, which the kill-test matrix cannot validate without a settled semantics.
+
+4. **T2.3 Stage 1: GC liveness criterion undefined.** The document says "truncate log prefixes that no live justification references" but does not define liveness for justification references. A justification J → belief B may reference a log frame F that is not itself a live belief but is transitively referenced by a live justification. Is F live? Does the "reachability walk" start from the current focus (ATMS root) or from the union of all live fluents? The builder must guess, and guessing wrong silently corrupts `why(id)` queries.
+
+5. **T2.7: Effect-token generalization unspecified.** "Generalize linear !T to !T^n" proposes a type-system extension but does not define the consumption rule (contravariant partial consumption? all-at-once?), the syntax for n (literal? bound by prelude? per-call-site?), or the interaction with the existing single-use guarantee when n=1. This is a research idea, not a spec. It belongs in T3, not T2.
+
+6. **T1.3: "One mock semantics module consumed by BOTH" is architecturally underspecified.** The λ-RTool bridge lives in OCaml; Python baselines live in Python subprocesses. A single module consumable by both requires either (a) a serialization protocol not specified, (b) OCaml-Python FFI not documented, or (c) the module is Python and the OCaml bridge drives it via subprocess, but the bridge is the executor, not a caller of the executor. The mechanism is a blank.
+
+7. **T1.1: Prelude versioning missing from re-typecheck gate.** The promotion stores "λ-RTool source, inferred type+effects" and reuse re-typechecks "against the *current* prelude." If the prelude changed since promotion (tool signature added/removed/renamed), the failure is correctly detected, but the error surface is not specified (does it return a structured "prelude-drift" error class, or a generic type mismatch?). Without this, the binding fallback cannot distinguish prelude drift from genuine mismatched argument bindings.
+
+SHOULD (sharpenings):
+
+1. **T0.1: Report schema needs aggregation scoping.** "Per-refinement-kind failure rate"; per task? Per model? Per scenario? Across all three dimensions? The builder needs the aggregation axes so the paper table generator doesn't require a rewrite.
+
+2. **T2.2: Circular data dependency.** The design says weights are fit on a "held-out slice of the T0.2 seeded store" but the sequencing graph has T0.2 → T2.2 (T2.2 measured by T0.2). This requires either a pre-seeded store (built before T0.2 benchmark runs) or a separate T0.2-seed sub-phase; neither is identified.
+
+3. **T2.4: NL generation mechanism unstated.** "Render the minimal conflicting set as a question that proposes candidate resolutions with stakes"; template engine or LLM call? If LLM, this needs a budget tracking hook (T2.7). If template, it needs a template spec. Underspecified for an implementer.
+
+4. **T1.1: Skill invalidation behavior ambiguous.** "Retraction of any [supporting fact] auto-invalidates the skill via ordinary ATMS propagation"; retraction means the belief is removed, but does the skill become unlisted (no longer offered by recall) or listed-with-retraction-reason? These are different UX paths for the reuse step.
+
+5. **Sequencing section: T2.1 depends on T2.3 but T2.3's validation depends on T0.3 which runs "10^5 episodes"; an order-of-magnitude gap between the T2.3 prefix-truncation that T2.1 needs (any working GC) and the T0.3 soak validation that proves it correct. The sequencing should distinguish "T2.3 basic GC implemented" (T2.1's dep) from "T2.3 validated via T0.3" (post-T2.1).
+
+6. **T2.6: Entity resolution feedback loop with T0.2 unspecified.** T0.2 uses "scripted extraction" (no LLM) to isolate the memory system; T2.6 modifies the extractor prompt. If T2.6 is measured by T0.2, then T0.2 must be reconfigurable between LLM-extraction (for T2.6 measurement) and scripted-extraction (for baseline isolation). The document doesn't specify this toggle.
+
+__REVIEW_COMPLETE__
+
+(user@workstation:~/memlambda)‣ (user@workstation:~/memlambda)‣

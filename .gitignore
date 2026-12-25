@@ -1,0 +1,16 @@
+_build/
+_opam/
+.claude/worktrees/
+*.install
+.merlin
+__pycache__/
+*.pyc
+.env
+.venv/
+.pytest_cache/
+
+# Local research and session artifacts
+CLAUDE_SESSION_SUMMARY.md
+LLM Research Archive*.pdf
+neodymem-market-research/
+records/

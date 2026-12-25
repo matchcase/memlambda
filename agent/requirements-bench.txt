@@ -1,0 +1,4 @@
+# Competitor-benchmark venv only (agent/bench_competitors.py).
+# The agent layer itself stays Python 3.9 stdlib-only; nothing in CI
+# imports these.
+mem0ai==2.0.11

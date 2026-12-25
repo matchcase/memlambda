@@ -1,0 +1,103 @@
+(test
+ (name test_typing)
+ (libraries lambda_rtool alcotest qcheck qcheck-alcotest))
+
+(test
+ (name test_sr1_contract)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_theorems)
+ (libraries lambda_rtool alcotest qcheck qcheck-alcotest))
+
+(test
+ (name test_claims)
+ (libraries lambda_rtool alcotest qcheck qcheck-alcotest))
+
+(test
+ (name test_adversarial)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_refine)
+ (libraries lambda_rtool alcotest qcheck qcheck-alcotest))
+
+(test
+ (name test_enum)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_range)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_length)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_pattern)
+ (libraries lambda_rtool alcotest str))
+
+(test
+ (name test_brand)
+ (libraries lambda_rtool alcotest str))
+
+(test
+ (name test_taint)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_sanitizer)
+ (libraries lambda_rtool alcotest str))
+
+(test
+ (name test_trusted)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_runtime)
+ (libraries lambda_rtool alcotest unix))
+
+(test
+ (name test_template)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_assert_sink)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_narrowing)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_combinator_refine)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_bidirectional)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_openapi)
+ (libraries lambda_rtool alcotest yojson))
+
+(test
+ (name test_audit)
+ (libraries lambda_rtool alcotest yojson))
+
+(test
+ (name test_bridge)
+ (libraries lambda_rtool alcotest yojson str))
+
+(test
+ (name test_sql_template)
+ (libraries lambda_rtool alcotest qcheck qcheck-alcotest))
+
+(test
+ (name test_boundary)
+ (libraries lambda_rtool alcotest))
+
+(test
+ (name test_lexer)
+ (libraries lambda_rtool alcotest))

@@ -1,0 +1,41 @@
+// Range and Length refinements: bounded numeric / collection sizes.
+//
+// `Int<a..b>` is a closed interval on Int.  `String<len R>` and
+// `List<len R, T>` carry an interval on a non-negative length.
+// Both refinements support meet (intersection of intervals) and
+// width subtyping (a tighter range subtypes a wider one).
+//
+// Failure mode prevented: passing limit=10000 to a paginated API
+// that caps at 100, or fanning out 50,000 jobs to a tool that the
+// backend rate-limits.  In Python this fails at runtime (often
+// silently: the API returns an error JSON the loop ignores).
+
+// search caps page size at 100.  Caller cannot ask for more.
+tool search: {query: String<len 1..200>, limit: Int<1..100>}
+  -{Read}-> {hits: List<len 0..100, {id: Int, score: Int}>};
+
+// notify accepts at most 25 recipients per call (rate-limit budget).
+tool notify: {recipients: List<len 1..25, String>, body: String<len 1..500>}
+  -{Network}-> {sent: Int<0..25>};
+
+let q = "λ-RTool refinement examples" in
+
+match exec tool search {query = q, limit = 25} {
+  Ok(page) =>
+    // page.hits has length 0..100; we want to surface the top scores.
+    // Pure fold over hits totals the score column.
+    let total =
+      fold (fn acc: Int => fn h: {id: Int, score: Int} => acc + h.score)
+           0
+           page.hits in
+
+    // Now alert a small fan-out group.  Length stays inside [1..25],
+    // so the call satisfies notify's input refinement statically.
+    let watchers = ["alice", "bob", "carol"] in
+    match exec tool notify {recipients = watchers,
+                            body = "search results ready"} {
+      Ok(r) => total + r.sent,
+      Err(_) => total
+    },
+  Err(_) => 0
+}

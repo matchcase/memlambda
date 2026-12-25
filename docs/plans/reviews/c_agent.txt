@@ -1,0 +1,37 @@
+### STATUS: DONE
+### ---- cleaned output ----
+
+> build · kimi-k2.7-code
+
+VERDICT: The plan captures the right narrative arc for a long-running agent demo, but it repeatedly papers over critical implementation gaps with arrows in a work-item graph. A skeptical outsider would be unconvinced by demo step 3 (crash resume) and step 2 (deterministic rejection) because neither mechanism is actually sketched in sufficient detail.
+
+MUST:
+1. **Neodymem packaging is invisible.** Section 3 says "OCaml binaries prebuilt (or Docker)" but the work graph (§7) contains no item for building, versioning, or distributing the neodymem daemon. The demo cannot run without it; this is a missing dependency at the root of the graph.
+2. **`IMPROVEMENTS T2.1` is referenced but not defined or scheduled.** §2 and §7 cite it for crash-resume, yet it does not appear as a work item. The demo's central "survives `kill -9`" claim depends on an unspecified component.
+3. **Linear tokens do not imply idempotent resume by themselves.** §2 claims "no duplicate report line (linear token + checkpoint)", but linearity prevents re-use of a token within one program; it does not prevent a restarted task from re-issuing a write. A runtime checkpoint / idempotency key is required and not designed.
+4. **`memd.toml` tool declarations are underspecified.** §2 requires users to write λ-RTool refinement types, effects, and sink annotations in TOML, but there is no work item for the parser/serializer that feeds those declarations to the OCaml typechecker or validates them. This is likely a large piece of new surface.
+5. **The SQL-injection demo beat is nondeterministic.** §5 step 2 assumes the synthesizer will first emit a raw-string variant that gets rejected. The synthesizer may just emit the safe template. There is no command or harness to force/display the rejected program.
+6. **`B4 dogfood` is calendar-time work.** §4 says "run ... for a week; harvest anecdotes," which directly violates the owner's constraint that plans use work items and dependencies, not calendar time.
+7. **Trigger durability contradicts "all state in neodymem."** §2 says standing tasks are stored in neodymem, but §3/A3 describes interval/file-watch triggers without saying how pending/next-run scheduler state is durably maintained. If it lives outside neodymem, the supervisor is not stateless.
+8. **`pi` is treated as a known dependency without validation.** §4 assumes `pi` exists, is extensible, and exposes a tool mechanism matching the sketched JSON-RPC passthrough. No work item verifies or documents this assumption.
+9. **Failure paths are absent.** §5's "zero babysitting" claim has no design for synthesis failure, daemon Backpressure rejection, model timeout, or persistent tool errors. A long-running demo that lacks these will fail visibly.
+
+SHOULD:
+1. Replace stat-polling file-watch (§3/A3) with a real event API (inotify/fsevents) or document why polling is acceptable.
+2. Make `memd why` output a structured format (JSON/text) with a flag, so the demo can pipe it to other tools.
+3. Add a `memd demo` subcommand that replays a scripted, deterministic sequence rather than relying on live synthesis for every visitor.
+4. Explicitly scope a tool-signature serialization work item between `memd.toml` and the OCaml typechecker.
+5. Add `memd doctor` checks for neodymem socket, OCaml binary version, model availability (`claude -p`), and prelude validity.
+
+ADD:
+1. **Procedural memory / program reuse:** cache successfully typechecked λ-RTool programs keyed by task + schema, so recurring tasks skip synthesis. This directly addresses a listed limitation and makes the "leave it running for days" pitch cheaper and faster.
+2. **Adversarial tool-return evaluation:** feed the executor deliberately malformed/mismatched tool outputs and demonstrate that refinement types catch them at the boundary. This addresses the prior paper's admitted threat (cooperative mocks) and is a strong demo beat.
+3. **Baseline comparison harness:** run the same NL tasks through a Python-emitting control condition and show it executes the unsafe/mismatched programs that memlambda rejects. This turns claims into evidence.
+4. **Justification-aware retrieval:** rank `recall` results by provenance strength (e.g., directly observed > inferred > retracted) and expose it in `memd ask`/`memd why`. This uses the ATMS structure the plan calls the demo's soul.
+5. **Snapshot/compaction for the append-only log:** implement the existing opaque snapshot type so the overnight/long-running demo does not drown in log growth.
+6. **Contradiction clarification loop:** before retracting a high-stakes belief, synthesize a clarification question and ask the user. This turns revision from a silent side effect into an auditable, human-in-the-loop capability.
+7. **LLM provider abstraction:** decouple `llm.py` from `claude -p` so the artifact is usable by reviewers without Claude CLI. This addresses a listed limitation that otherwise blocks adoption.
+
+__REVIEW_COMPLETE__
+
+(user@workstation:~/memlambda)‣ (user@workstation:~/memlambda)‣

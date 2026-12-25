@@ -1,0 +1,16 @@
+; §21.6 audit-kind CI gate.  Runs check_audit_kinds.sh against the
+; live source tree as part of [dune runtest]; failure breaks the gate.
+
+(rule
+ (alias runtest)
+ (deps (source_tree ../lib) check_audit_kinds.sh)
+ (action (bash "./check_audit_kinds.sh")))
+
+; §17.5 release-link CI gate.  Verifies no release-build target links
+; any neodymem.X_testing library.  See tool/check_release_link.sh.
+
+(rule
+ (alias runtest)
+ (deps (source_tree ../lib) (source_tree ../bin) (source_tree ../test)
+       check_release_link.sh)
+ (action (bash "./check_release_link.sh")))

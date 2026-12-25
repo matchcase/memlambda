@@ -1,0 +1,6 @@
+(library
+ (name neodymem_entity)
+ (public_name neodymem.entity)
+ (libraries neodymem.core neodymem.atms neodymem.store lmdb bin_prot)
+ (preprocess (pps ppx_sexp_conv ppx_bin_prot))
+ (flags (:standard -open Bin_prot.Std -open Sexplib0.Sexp_conv -open Neodymem_core -w -27-32-33-37-39-26)))

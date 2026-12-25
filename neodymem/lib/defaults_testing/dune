@@ -1,0 +1,8 @@
+; §17.5: test-only counterpart to neodymem.defaults.
+
+(library
+ (name neodymem_defaults_testing)
+ (public_name neodymem.defaults_testing)
+ (wrapped false)
+ (libraries neodymem.core neodymem.ec neodymem.defaults)
+ (flags (:standard -w -27-32-33-37-39-26)))
