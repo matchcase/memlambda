@@ -220,7 +220,7 @@ let test_unknown_template_slot_rejected () =
    compile time." A malformed Template-tagged literal must be rejected
    even when it is never passed to [template_sql]; its type carries the
    parsed slot vector, so a body that fails to parse cannot inhabit the
-   type. Regression for round-6 P1-1. *)
+   type. *)
 let test_malformed_template_literal_rejected_at_decl () =
   should_fail_with is_template_parse_error
     "TemplateParseError (Template literal validated at decl, even unused)"
@@ -265,13 +265,12 @@ let test_template_sql_non_fragment_list_rejected () =
     |} ()
 
 (* === SqlFragment is forbidden in tool I/O types (SPEC §4.2.7
-       closed-family guarantee, round-6 P1-2 regression). === *)
+       closed-family guarantee). === *)
 
-(* The exploit the round-6 review constructed: a tool that "launders" a
-   SqlFragment from the deployer-supplied executor would let arbitrary
-   bytes flow into a [<sink=SQL>] tool param via [template_sql], fully
-   bypassing all sanitizer / trusted-literal mediation. The fix is to
-   reject [SqlFragment] in tool I/O types at decl time. *)
+(* A tool returning [SqlFragment] from a host executor would let
+   arbitrary bytes flow into a [<sink=SQL>] tool param via
+   [template_sql], bypassing sanitizer and trusted-literal mediation.
+   Reject [SqlFragment] in tool I/O types at declaration time. *)
 let test_sqlfragment_in_tool_output_rejected () =
   should_fail_with is_sql_fragment_in_decl
     "SqlFragmentInToolIO (output)"
@@ -312,12 +311,11 @@ let test_sqlfragment_in_higher_order_arg_rejected () =
       "ok"
     |} ()
 
-(* === Round-7 P1: SqlFragment leaks via non-tool decls. === *)
+(* === SqlFragment leaks via non-tool declarations === *)
 
-(* Counter-exploit from round-7 review: a trusted_source typed as
-   SqlFragment binds a VString to a name typed SqlFragment; the
-   runtime then accepts that opaque tag at template_sql, bypassing
-   sanitizer / trusted-literal mediation. *)
+(* A trusted_source typed as SqlFragment binds a VString to a name
+   typed SqlFragment; the runtime would then accept that value at
+   template_sql, bypassing sanitizer and trusted-literal mediation. *)
 let test_sqlfragment_in_trusted_source_rejected () =
   should_fail_with is_sql_fragment_in_decl
     "SqlFragmentInDecl (trusted_source)"
@@ -340,9 +338,7 @@ let test_sqlfragment_in_coercion_input_rejected () =
   (* Isolate the coercion-input check: a single coercion decl whose
      input is SqlFragment and whose output is unrelated (Int). The
      SqlFragmentInDecl check runs BEFORE coercion-input-trivial-refinement
-     validation, so the only error emitted is the one we are testing.
-     (Earlier draft of this test bundled [brand B : SqlFragment;] which
-     ALSO triggers SqlFragmentInDecl; round-8 P2-1 sharpness fix.) *)
+     validation, so the only error emitted is the one we are testing. *)
   should_fail_with is_sql_fragment_in_decl
     "SqlFragmentInDecl (coercion input)"
     {|

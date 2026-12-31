@@ -36,11 +36,14 @@ type assumption_set = int list [@@deriving bin_io, sexp]
 type label = assumption_set list [@@deriving bin_io, sexp]
 (* Minimal sets; conjunction within, disjunction across. *)
 
+(* Label algebra (subsumption, join, conjunction, normalization) lives in
+   [Neodymem_atms.Atms_label]. These core-module stubs are not called by
+   the runtime engine and are kept only for module compatibility. *)
 let label_subsumes (_a : label) (_b : label) : bool =
-  failwith "Atms_types.label_subsumes: not implemented (M1 milestone)"
+  failwith "Atms_types.label_subsumes: use Neodymem_atms.Atms_label.subsumes"
 
 let label_join (_a : label) (_b : label) : label =
-  failwith "Atms_types.label_join: not implemented (M1 milestone)"
+  failwith "Atms_types.label_join: use Neodymem_atms.Atms_label.join"
 
 let label_canonicalize (l : label) : label =
   List.sort compare (List.map (fun s -> List.sort_uniq compare s) l)

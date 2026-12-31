@@ -296,7 +296,7 @@ let test_narrow_or_irrelevant_loses_then_info () =
           if x == 5 || y > 0 then consume x else 0
     |} ()
 
-(* Nested mixed-relevance regression from THEORY_FIXES L1. The outer
+(* Nested mixed-relevance narrowing regression. The outer
    disjunction is false for x = CLOSED, y = 0, so that reachable value must
    survive the inferred else refinement. *)
 let test_narrow_nested_mixed_relevance_else_contains_closed () =
@@ -325,14 +325,13 @@ let test_narrow_nested_mixed_relevance_else_rejects_open () =
             consume x
     |} ()
 
-(* === Round-12 P0 regression: range_gt / range_ge with NegInf upper bound
-       silently produced canonical bottom range, which is a subtype of
-       any refinement. This made narrowing a soundness break: a
-       then-branch x>k typechecked at any expected refinement. Each
-       check below pins a NEGATIVE case where the narrowed refinement
-       must NOT be a subtype of the expected refinement. === *)
+(* === Soundness: range_gt / range_ge upper bound must be PosInf ===
+       If range_gt / range_ge used a NegInf upper bound, the interval
+       would collapse to canonical bottom and vacuously satisfy any
+       expected refinement. Each check below pins a negative case where
+       the narrowed refinement must NOT satisfy a disjoint expectation. *)
 
-let test_round12_p0_x_gt_k_does_not_admit_negative () =
+let test_narrow_range_gt_does_not_admit_negative () =
   (* x > 10 then-branch should narrow to Int<11..>, NOT bot. So a
      consumer expecting Int<..-1> must REJECT it. *)
   should_fail_with is_refinement_violation
@@ -343,7 +342,7 @@ let test_round12_p0_x_gt_k_does_not_admit_negative () =
         if x > 10 then consume_neg x else 0
     |} ()
 
-let test_round12_p0_x_ge_k_does_not_admit_zero_only () =
+let test_narrow_range_ge_does_not_admit_zero_only () =
   should_fail_with is_refinement_violation
     "RefinementViolation (then-branch x>=100 cannot satisfy Int<0..0>)"
     {|
@@ -352,7 +351,7 @@ let test_round12_p0_x_ge_k_does_not_admit_zero_only () =
         if x >= 100 then consume_zero x else 0
     |} ()
 
-let test_round12_p0_x_le_k_else_does_not_admit_universe () =
+let test_narrow_range_le_else_does_not_admit_negative () =
   (* x <= k else-branch should narrow to Int<k+1..>. Verify the
      symmetric case that x ≤ 10 else-branch admits Int<11..> but NOT
      Int<..-1>. *)
@@ -364,7 +363,7 @@ let test_round12_p0_x_le_k_else_does_not_admit_universe () =
         if x <= 10 then 0 else consume_neg x
     |} ()
 
-let test_round12_p0_x_lt_k_else_does_not_admit_strictly_neg () =
+let test_narrow_range_lt_else_does_not_admit_strictly_neg () =
   should_fail_with is_refinement_violation
     "RefinementViolation (else-branch x<10 cannot satisfy Int<..-1>)"
     {|
@@ -374,7 +373,7 @@ let test_round12_p0_x_lt_k_else_does_not_admit_strictly_neg () =
     |} ()
 
 (* Sanity: the same x>=100 else-branch SHOULD admit Int<..99>. *)
-let test_round12_p0_x_ge_k_else_admits_below () =
+let test_narrow_range_ge_else_admits_below () =
   should_typecheck {|
     let consume = fn n: Int<..99> => n in
     fn x: Int =>
@@ -392,13 +391,8 @@ let test_narrow_preserves_existing_refinement () =
       if x == 5 then consume_5 x else 0
   |} ()
 
-(* Linear-binder narrowing is delicate: [base_of_ty_for_narrow] now
-   peels [TLinear] so the dispatch recognizes the inner Int. But the
-   surrounding linearity check ([count_linear_uses]) counts predicate
-   uses (e.g. [x > 4]) as consumption, which forbids subsequent use of
-   the binder in branches. SPEC §4.5.5 line 493 says narrowing is
-   non-consuming; fixing the linearity counter to skip predicate uses
-   is out of scope for this round; punted to a follow-on commit. *)
+(* Linear-binder narrowing (SPEC §4.5.5) is exercised in the
+   "linear-binder-narrowing" test group below. *)
 
 (* === Test suite === *)
 
@@ -508,7 +502,7 @@ let () =
          (it reads the binder, doesn't fire a use). The reconstruction must
          produce [!Int<r>], not [TRefined (TLinear (TRefined (TInt, _)), r)]
          which is a structurally invalid form that the linear-use accountant
-         doesn't recognise. Round-1 self-review fix.
+         does not recognize.
 
          Linear-use accounting requires both branches to consume the binder
          the same number of times, so we use [x] in both arms. *)
@@ -537,16 +531,16 @@ let () =
             if x == 5 then consume_any x else consume_any x
         |} ());
     ];
-    "round-12-p0-soundness", [
+    "range-upper-bound-soundness", [
       "x_gt_k-then-rejects-negative", `Quick,
-        test_round12_p0_x_gt_k_does_not_admit_negative;
+        test_narrow_range_gt_does_not_admit_negative;
       "x_ge_k-then-rejects-zero-only", `Quick,
-        test_round12_p0_x_ge_k_does_not_admit_zero_only;
+        test_narrow_range_ge_does_not_admit_zero_only;
       "x_le_k-else-rejects-negative", `Quick,
-        test_round12_p0_x_le_k_else_does_not_admit_universe;
+        test_narrow_range_le_else_does_not_admit_negative;
       "x_lt_k-else-rejects-strictly-neg", `Quick,
-        test_round12_p0_x_lt_k_else_does_not_admit_strictly_neg;
+        test_narrow_range_lt_else_does_not_admit_strictly_neg;
       "x_ge_k-else-admits-below-100", `Quick,
-        test_round12_p0_x_ge_k_else_admits_below;
+        test_narrow_range_ge_else_admits_below;
     ];
   ]

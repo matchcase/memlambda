@@ -1,56 +1,123 @@
-# memlambda × MemoryAgentBench adapter
+# memlambda x MemoryAgentBench Adapter
 
-Overlay for the **Conflict_Resolution / factconsolidation** track of
+Overlay adapter for the **Conflict_Resolution / factconsolidation** track of
 [MemoryAgentBench](https://github.com/HUST-AI-HYZ/MemoryAgentBench) (ICLR 2026,
-MIT). Full run plan: `docs/plans/memoryagentbench-run.md`. Strategy of record:
-`BENCH.md`.
+MIT; HuggingFace dataset `ai-hyz/MemoryAgentBench`, split
+`Conflict_Resolution`). See [BENCH.md](../../BENCH.md) for the broader
+evaluation strategy.
 
-## Why this benchmark
+## Why This Benchmark
 
-factconsolidation's scoring rule is stated verbatim in its own query template:
-*"the newer fact has larger serial number … solve the conflicts … by finding
-the newest fact with larger serial number."* **That rule is memlambda
-supersession**: `(subject, relation)` is the functional key, the serial is the
-ordering, `holds_now` returns the answer. Measured on the real HF data:
+`factconsolidation`'s scoring rule is stated directly in its query template:
+*"the newer fact has larger serial number ... solve the conflicts ... by finding
+the newest fact with larger serial number."* This maps directly to memlambda's
+belief supersession: `(subject, relation)` is the functional key, the serial is
+the ordering, and the live belief store tracks the latest justified value.
 
-- ~60% of `(subject, relation)` keys are genuinely contradicted at every horizon.
-- Single-hop and multi-hop share a **byte-identical** context; only the
-  questions differ, so the sh→mh gap isolates *chaining*, not retrieval.
-- A pure latest-serial walk reproduces the gold answer for **100/100** mh
-  questions with a **0% exception rate** (0 need a stale value). RAG melts here
-  (published SOTA ≤7%) because it retrieves both the stale and current value for
-  a contradicted key and cannot reliably pick the higher serial, and multi-hop
-  compounds that at every hop.
+### Dataset Structure vs. End-to-End LLM Accuracy
 
-## What is committed here (and what is not)
+Separate the **deterministic upper bound on structured gold facts** from
+**end-to-end LLM extraction and answering**:
 
-Committed: the adapter only.
+- **Dataset structure (diagnostic oracle, NOT end-to-end LLM accuracy):**
+  on the `Conflict_Resolution` split of `ai-hyz/MemoryAgentBench`, roughly 60%
+  of `(subject, relation)` keys are contradicted across context horizons, and
+  single-hop (`sh`) and multi-hop (`mh`) share byte-identical contexts so the
+  `sh` -> `mh` gap isolates chaining rather than retrieval. A **deterministic
+  latest-serial walk over parsed gold triples** reproduces the gold answer on
+  100/100 multi-hop questions (0% stale-value exceptions), confirming that
+  latest-serial supersession matches the benchmark's scoring semantics.
+- **End-to-end LLM evaluation (different pipeline stage):** running this
+  adapter end-to-end invokes the configured backbone LLM for open-vocabulary
+  triple extraction, nested-question parsing, and hop repair. End-to-end
+  scores therefore include LLM extraction and parsing noise and will be lower
+  than the deterministic latest-serial walk. No pinned end-to-end result JSON
+  is committed in this repository yet; always run with a fixed dataset
+  revision, split, and backbone model and report end-to-end accuracy alongside
+  extraction and question-parse coverage.
 
-| file | role |
+## Module Layout and Import Path
+
+This directory is an overlay package (MemoryAgentBench itself is not vendored).
+`handler.py` imports sibling modules from `agent/mab_adapter/`, and `store.py`
+imports `MemLambdaAgent` from `agent/` and launches the built `neodymem` daemon
+binary (`_build/default/neodymem/bin/neodymem.exe`). Overlaying `handler.py`
+alone is not sufficient; keep the full `agent/mab_adapter/` directory intact
+alongside `agent/` and add `agent/` to `PYTHONPATH` when invoking from an
+external MemoryAgentBench checkout.
+
+| File | Role |
 |---|---|
-| `backbone.py` | one OpenAI-compatible gateway; the SAME backbone drives extraction, question parsing, and every baseline (scaffold-vs-scaffold) |
-| `extract.py` | open-vocab triple extractor + nested-question parser + one shared morphological relation normaliser (no phrase whitelist) |
-| `store.py` | belief-store facade over `MemLambdaAgent`; real supersession via `revise_propositions`, chain resolution over the live belief set |
-| `handler.py` | the `memlambda` agent type plugged into MemoryAgentBench's `AgentWrapper` |
-| `run_offline.py` | offline driver over the HF data for fast smoke + extraction-accuracy diagnostics |
+| `__init__.py` | Package marker |
+| `backbone.py` | OpenAI-compatible LLM gateway (`Backbone`) plus `MockBackbone` for offline tests |
+| `extract.py` | Open-vocabulary triple extractor, nested-question parser, hop-repair callback, and morphological relation normalizer |
+| `store.py` | Belief-store facade (`FactStore`) over `agent.MemLambdaAgent`: functional supersession via `revise_propositions` and chain resolution over live beliefs |
+| `handler.py` | `MemlambdaAgent` class implementing MemoryAgentBench's `send_message(..., memorizing=...)` interface |
+| `run_offline.py` | Standalone evaluation driver over `ai-hyz/MemoryAgentBench` (`Conflict_Resolution`) for smoke runs and extraction diagnostics |
+| `diagnose_chainbroke.py` | Per-hop instrumentation and miss-attribution utility for diagnosing chain failures |
+| `test_*.py` | 26 offline mock-backbone tests (`test_backbone.py`, `test_extract.py`, `test_store.py`, `test_handler.py`, `test_offline.py`) |
 
-**Not** committed: MemoryAgentBench itself. It is cloned into the scratchpad; we
-overlay `handler.py` into a working copy at run time rather than vendoring a
-fork we would have to keep in sync.
+## Dependencies
 
-## Extraction is LLM-only, and we own the consequence
+- **Offline mock tests:** built OCaml binaries (`opam exec -- dune build`) plus
+  `pytest` (stdlib runtime only, no LLM or network access).
+- **Live end-to-end runs (`run_offline.py` / `handler.py`):** built `neodymem`
+  daemon plus Python packages `openai` and `datasets` (for loading
+  `ai-hyz/MemoryAgentBench` from HuggingFace) and a reachable OpenAI-compatible
+  model endpoint.
 
-Extraction uses the backbone LLM, not a template parser tuned to this
-benchmark's phrases (that decision is recorded in the run plan). factconsolidation
-is **open** vocabulary, so this is strictly harder than the closed-vocabulary
-`PAIRS` extraction memlambda already ships, and reported end-to-end accuracy
-**includes backbone extraction noise**. We therefore report two numbers: (a)
-end-to-end accuracy (headline) and (b) extraction accuracy (diagnostic), so a
-weak cell can be attributed to extraction vs supersession vs chain resolution.
+## Configuration
 
-## Config
+Configure the backbone LLM via environment variables (see
+[backbone.py](backbone.py)):
 
-Backbone via env (defaults to a local llama-server, same as
-`agent/bench_competitors.py`): `BENCH_LLM_URL`, `BENCH_LLM_MODEL`,
-`BENCH_LLM_KEY`, `BENCH_LLM_TEMP`. For the headline DeepSeek row, point those at
-the DeepSeek endpoint; nothing else changes.
+- `BENCH_LLM_URL`: OpenAI-compatible base URL (default `http://127.0.0.1:8090/v1`)
+- `BENCH_LLM_MODEL`: model ID (default `"local"`)
+- `BENCH_LLM_KEY`: API key (default `"sk-local"`)
+- `BENCH_LLM_TEMP`: sampling temperature (default `"0"`; set to `""` or `"none"` to omit)
+- `BENCH_LLM_THINKING`: set to `"off"` to send `extra_body={"thinking": {"type": "disabled"}}`
+
+## Running
+
+### 1. Offline Mock Test Suite (No LLM or Network Required)
+
+From the repository root, after `opam exec -- dune build`:
+
+```bash
+python3 -m pytest -q agent/mab_adapter
+```
+
+### 2. Standalone Offline Driver Against a Live Backbone
+
+With `datasets` and `openai` installed and an OpenAI-compatible server running:
+
+```bash
+BENCH_LLM_URL=http://127.0.0.1:8090/v1 \
+BENCH_LLM_MODEL=local \
+BENCH_LLM_KEY=sk-local \
+python3 agent/mab_adapter/run_offline.py \
+  --sub factconsolidation_mh_6k \
+  --limit-q 20 \
+  --json /tmp/mab-smoke.json
+```
+
+### 3. Wiring Into an External MemoryAgentBench Checkout
+
+Clone `HUST-AI-HYZ/MemoryAgentBench` externally, add `<memlambda>/agent` to
+`PYTHONPATH`, and wire `MemlambdaAgent` into MemoryAgentBench's `AgentWrapper`:
+
+```python
+from mab_adapter.handler import MemlambdaAgent
+
+# Inside AgentWrapper initialization:
+elif self.agent_type == "memlambda":
+    self.agent = MemlambdaAgent(workdir=per_context_dir)
+```
+
+## Extraction Policy
+
+Extraction uses the configured backbone LLM rather than a hand-written template
+parser tuned to benchmark phrasings. Because `factconsolidation` is
+open-vocabulary, always report (a) end-to-end accuracy and (b) extraction and
+question-parse coverage together so errors can be attributed cleanly across
+extraction, supersession, and chain resolution.

@@ -109,8 +109,8 @@ let test_trusted_source_from_file () =
 (* === Position-tag enforcement (SPEC §4.2.7, §6.5) === *)
 
 let test_trusted_with_final_position_rejected () =
-  (* Final positions are produced ONLY by template_S; trusted cannot mint
-     them. Repro of P0 from the post-v4 review. *)
+  (* Final positions are produced ONLY by template_S; trusted literals
+     must not mint them. *)
   should_fail_with is_invalid_sink_position
     "InvalidSinkPosition (trusted with Final)"
     {|

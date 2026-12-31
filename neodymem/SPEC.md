@@ -1,19 +1,19 @@
 # λ-RTool + Memory Substrate: Reference Specification
 
-**Status:** joint design under theory repair (2026-09-05). This document
-summarizes proposed contracts; it does not certify implementation conformance.
-The documented implementation fragment is **SR-1** (one refinement per type).
-Multi-kind composition belongs to **MR-draft-2026-09**, a research draft with
-outstanding proof obligations. Read the implementation notes when comparing
-either fragment with the root `README.md` / `lambda-rtool/README.md`.
-**Scope:** Two coupled projects, shipped as one design.
-**Discipline:** v1 ships complete. Anything load-bearing is pinned to algorithms-and-values, not adjectives. Research threads are named explicitly and evicted from v1 scope.
+**Status:** joint design overview (research draft under theory repair). This
+document summarizes the proposed joint architecture; it does not certify
+implementation conformance. For the implemented OCaml subsystems and CLI, see
+[NEODYMEM.md](NEODYMEM.md) and [PROTOCOL.md](PROTOCOL.md). For the deployed
+single-refinement λ-RTool fragment (**SR-1**), see
+[SR1_CONTRACT.md](../docs/SR1_CONTRACT.md) and
+[lambda-rtool/README.md](../lambda-rtool/README.md); multi-kind composition
+belongs to **MR-draft-2026-09** in
+[lambda-rtool/paper/SPEC.md](../lambda-rtool/paper/SPEC.md).
 
 **Authoritative calculus:** [lambda-rtool/paper/SPEC.md](../lambda-rtool/paper/SPEC.md)
-owns λ-RTool definitions and theorem statements. `LAMBDA_RTOOL.md` is a
-forwarding reference, not a second independently maintained specification.
-This joint design cannot override those rules. Work and verification status
-are recorded in [THEORY_FIXES.md](../docs/THEORY_FIXES.md).
+owns λ-RTool definitions and theorem statements. This joint overview cannot
+override those rules. Verification status and open obligations are recorded in
+[CLAIM_LEDGER.md](../docs/CLAIM_LEDGER.md).
 
 ---
 
@@ -22,7 +22,7 @@ are recorded in [THEORY_FIXES.md](../docs/THEORY_FIXES.md).
 Two projects, one design:
 
 - **λ-RTool** extends the existing typed IR for programmatic tool calling with **six closed refinement kinds** (Enum, Range, Length, Pattern, Brand, Taint) addressing failure modes F5–F10 (schema-enum violations, out-of-range parameters, length violations, format/pattern violations, argument confusion, string-concat injection into mediated sinks). SR-1 uses one refinement per type. MR-draft-2026-09 proposes composition using the repaired domain rules; nominal domains need not admit a join for every pair. The design aims for decidable checks without an SMT solver. Complexity and safety claims require the representation and trusted-boundary assumptions in the authoritative calculus.
-- **Memory Substrate** (working name TBD) is a neuro-symbolic memory for agentic systems built on Event Calculus + ATMS + neo-Davidsonian event semantics + Description Logic classification, with dense and graph-based retrieval. Goal: a memory that can answer (a) what do I currently believe, (b) why, (c) what changes if X were different, (d) what was true at time T, with formal guarantees, behind a minimal tool API.
+- **neodymem (Memory Substrate)** is a neuro-symbolic memory for agentic systems built on Event Calculus + ATMS + neo-Davidsonian event semantics + Description Logic classification, with retrieval and graph expansion. Goal: a memory that can answer (a) what do I currently believe, (b) why, (c) what changes if X were different, (d) what was true at time T, with inspectable justifications behind a minimal tool API.
 
 The synergy: **Skills in the memory substrate are typed λ-RTool programs.** Procedural memory becomes a composable, type-checked program space. Hypothetical reasoning is enforced safe via a **distinct Brand** (`HypotheticalContext` vs `RealContext`); the Brand kind from λ-RTool literally provides the type discipline. Tool arguments flowing into the memory substrate's event log carry the Taint kind's sink discipline. The two projects are one design.
 
@@ -93,7 +93,7 @@ The Taint kind does the most work and has the most surface area. Key commitments
 - **Concatenation does not preserve sink labels.** `s₁ ++ s₂` always produces `String<raw>`. The only path to a sink-tagged final string is the `template_S` combinator, which is the type-level analog of parameterized queries.
 - **Sanitizers** are declared with the `sanitizer` keyword, must be `Pure`, and return `Result<String<sink=S[Fragment(P)]>, String<{"InvalidInput"}>>`; the user must `match`.
 - **Template combinators** (`template_sql`, `template_html`, `template_shell`) are the only producer of `S[Final]` (the position accepted at tool boundaries). They take a `trusted` template literal plus a list of fragment-tagged values; arity and per-position tag mismatches return `Err`.
-- **Escape hatches** (`trusted "..."`, `trusted_source`, `dangerously_assert_sink`) are syntactically distinct, audit-logged, and listed by `lambda-tool audit`. `--audit-mode strict` enforces non-empty justifications with ticket/URL/Signed-off-by, hard-capped per-program count thresholds, and `Audit` effect propagation that prevents pure functions from transitively asserting.
+- **Escape hatches** (`trusted "..."`, `trusted_source`, `dangerously_assert_sink`) are syntactically distinct, audit-logged, and listed by `lambda_rtool audit`. `--audit-mode strict` enforces non-empty justifications with ticket/URL/Signed-off-by, hard-capped per-program count thresholds, and `Audit` effect propagation that prevents pure functions from transitively asserting.
 
 ### 2.5 Theorems
 
@@ -136,7 +136,7 @@ From the existing λ-Tool codebase (~2,346 LOC OCaml), λ-RTool adds approximate
 - Replacement of parameterized-query / ORM APIs (λ-RTool is *complementary* via `template_S`)
 - Replacement of runtime sandboxing (also complementary)
 
-See `LAMBDA_RTOOL.md` §10.2 for the full non-goals list and §10.1 for open questions.
+See [lambda-rtool/README.md](../lambda-rtool/README.md) for the implemented SR-1 fragment and [lambda-rtool/paper/SPEC.md](../lambda-rtool/paper/SPEC.md#10-open-questions-and-non-goals) (§10.2 non-goals, §10.1 open questions) for the proposed calculus.
 
 ---
 
@@ -449,7 +449,7 @@ These semantics are **fixed**. Specialization concepts beneath them are not.
 
 Suggested phasing (each phase is independently testable):
 
-1. **λ-RTool** per the canonical spec (`LAMBDA_RTOOL.md`). Implement the six closed kinds, componentwise subtyping, Taint discipline with template combinators, audit infrastructure. ~+1,880 LOC over current λ-Tool. **No SMT dependency**: all decidability in pure OCaml.
+1. **λ-RTool** per [lambda-rtool/paper/SPEC.md](../lambda-rtool/paper/SPEC.md) (implemented SR-1 fragment in [lambda-rtool/README.md](../lambda-rtool/README.md)). Implement the six closed kinds, subtyping, Taint discipline with template combinators, and audit infrastructure. **No SMT dependency**: all decidability in pure OCaml.
 2. **Memory substrate core formalism.** EC + neo-D term store + ATMS label propagation, no API yet, no extraction. Build in OCaml; aim for ~1,500 LOC for the core.
 3. **Entity store and dual-backend extraction.** Test against a corpus of natural-language utterances; measure extraction quality. Entity IDs are Branded from creation.
 4. **DL classifier and top ontology.** Wire in a DL reasoner (HermiT, RACER, or a homegrown ALC tableau). Ship the fixed top ontology.
@@ -509,11 +509,11 @@ Phases 1 and 2 can run in parallel. Phases 3–6 can begin once phase 2 is stabl
 
 ---
 
-## 8. Discipline reminder
+## 8. Design discipline
 
-If you find yourself describing a load-bearing substrate property in adjectives or as a "background process," that's a v2-mindset hideout. Convert it to algorithms-and-values, or evict it to the named research threads. The spine above is hideout-free as of this writing; keep it that way through implementation.
+Load-bearing substrate properties should be specified in terms of concrete data structures, algorithms, and bounds, while longer-term extensions (learned defaults, MOP induction, learned decay rates, federation) stay separated as named research threads. See [NEODYMEM.md](NEODYMEM.md) for what is implemented today and [CLAIM_LEDGER.md](../docs/CLAIM_LEDGER.md) for verified test boundaries.
 
-For λ-RTool: any addition to the six kinds, any extension of the named Pattern library, any new sink position requires the same discipline as the original design: concrete decidable subtyping rule, named failure mode killed, surface syntax, no SMT crutch. Adding kinds is not free.
+For λ-RTool: any addition to the six kinds, any extension of the named Pattern library, or any new sink position requires a concrete decidable subtyping rule, a named target failure mode, and explicit surface syntax without relying on an external SMT solver.
 
 ---
 

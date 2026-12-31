@@ -260,7 +260,7 @@ fn x: Int<0..> => fn y: Int<0..> =>
 ```
 Verified: result type `Int<0..∞> -{}-> Int<0..∞> -{}-> Int<0..∞>` (the typechecker prints function arrows with their effect set, here the empty `-{}->`). Without the `match`, the same expression has type `Int<0..∞> -{}-> Int<0..∞> -{}-> Result<Int<0..∞>, String<{"Overflow"}>>`, the lifted `Result` you must handle. (Division never overflows, so `/` stays a plain refined `Int`; there is no `mod`.)
 
-> **Build note.** The evaluator's overflow runtime behavior is being finalized in a parallel change: when the type was lifted to `Result<Int, String<{"Overflow"}>>`, a genuine overflow at runtime returns `Err("Overflow")` and a non-overflowing computation returns `Ok(n)`. Write your `match` exactly as above; the static type already requires it.
+> **Runtime overflow behavior.** When the static type is lifted to `Result<Int, String<{"Overflow"}>>`, a genuine runtime overflow returns `Err("Overflow")` and a non-overflowing computation returns `Ok(n)`. Write your `match` as above.
 
 ---
 

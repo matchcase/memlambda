@@ -1,4 +1,4 @@
-"""Chain-broke miss census + recovery-tier experiments (run-plan step 5).
+"""Chain-broke miss census + recovery-tier experiments.
 
 Reruns a factconsolidation cell with per-hop instrumentation and attributes
 every chain-broke miss to exactly one cause:
@@ -35,7 +35,7 @@ Usage:
   BENCH_LLM_URL=https://api.deepseek.com/v1 BENCH_LLM_MODEL=deepseek-v4-flash \
   BENCH_LLM_KEY=... BENCH_LLM_THINKING=off HF_HUB_OFFLINE=1 \
   .venv-bench/bin/python agent/mab_adapter/diagnose_chainbroke.py \
-      --sub factconsolidation_mh_6k --cache-dir /tmp/opencode/mab-cache
+      --sub factconsolidation_mh_6k --cache-dir /tmp/mab-cache
 """
 import argparse
 import json

@@ -624,7 +624,7 @@ let translate (spec : Yojson.Basic.t) : (translated, string) result =
           (decl_acc, st) methods)
         ([], st) paths
     in
-    let header = "// Generated from OpenAPI spec by lambda-tool import-openapi.\n\
+    let header = "// Generated from OpenAPI spec by lambda_rtool import-openapi.\n\
                   // Review tool declarations and add brand/sink annotations\n\
                   // to String parameters before deployment.\n" in
     let body = String.concat "\n\n" (List.rev decls) in

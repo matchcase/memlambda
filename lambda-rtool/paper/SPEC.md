@@ -126,7 +126,7 @@ template_sql : (template : String<sink=SQL[Template]>, fragments : List<SqlFragm
 coercion mint_userid : String<pat=UUID> -{Pure}-> String<:UserId>;
 ```
 
-Sanitizer, template, and coercion declarations all require the `Pure` effect (see §5.3). The `coercion`, `sanitizer`, `template_sql`, fragment intro forms (`sql_*_frag`, `html_*_frag`, etc.), and `dangerously_assert_sink` keywords are syntactically distinct from ordinary functions to make the brand-and-sink-introducer table auditable (`lambda-tool audit` lists all such sites, plus every intra-program `let`/`fn` whose parameter type carries `<sink=S[P]>`; see §5.4 condition 6).
+Sanitizer, template, and coercion declarations all require the `Pure` effect (see §5.3). The `coercion`, `sanitizer`, `template_sql`, fragment intro forms (`sql_*_frag`, `html_*_frag`, etc.), and `dangerously_assert_sink` keywords are syntactically distinct from ordinary functions to make the brand-and-sink-introducer table auditable (`lambda_rtool audit` lists all such sites, plus every intra-program `let`/`fn` whose parameter type carries `<sink=S[P]>`; see §5.4 condition 6).
 
 ### 4.2 The Six Kinds
 
@@ -207,10 +207,10 @@ The named library was chosen by surveying `pattern:` constraints in Stripe, GitH
   - Must be `Pure` (T-Coercion-Decl).
   - Input refinement φ_in must be **non-trivial**, defined precisely as: `φ_in` carries at least one component of kind k ∈ {Pattern, Enum, Range, Length, another Brand} such that **(strictness)** the component is *strictly* below the kind's top when that top exists; a declared named Brand instead satisfies the strictness criterion directly (no implicit branded top is assumed) **and (non-vacuity)** the component is *strictly* above the kind's bottom. The trivial-top and bottom predicates are checked after **canonicalization**, defined per kind: Range `Int<a..b>` with `a ≤ min_int` is canonicalized to `Int<-∞..b>` and `b ≥ max_int` to `Int<a..∞>`, so an LLM emitting `Int<0..max_int>` cannot bypass the check (the well-formedness checker treats it as the trivial Length top `Int<0..∞>`). Length top is `Int<0..∞>` (post-canonicalization). Enum top on `String` is *unreachable in surface syntax* (the kind requires `S` to be a finite, listed set; there is no surface form for "all strings"), so the trivial-top check on Enum reduces to "`S` is finite and nonempty," which is what the kind's well-formedness already requires. Bottom predicates: `Enum<∅>`, `pat=∅`, `Int<⊥>`, `<:∅>`, etc. coercions from uninhabited inputs are rejected so that `ex falso` cannot vacuously promote arbitrary brands. This prevents `coercion` from being a `dangerously_assert_brand` in disguise *and* prevents the vacuous-coercion loophole.
 
-  - **Brand-laundering audit qualifier.** A coercion `coercion launder : τ<:b₁> -{Pure}-> τ<:b₂>` (Brand → Brand) satisfies the non-trivial-input check (`<:b₁>` is a declared named brand satisfying the explicit Brand criterion) but represents a deployer-declared brand re-labeling. The corresponding T7 statement (§6.3) is therefore **modulo the deployer's review of the coercion table**: `lambda-tool audit-coercions program.lt` lists every coercion declaration with its source location, kinds of the input refinement components, and (for Brand→Brand coercions) a flagged warning. Production deployments under `--audit-mode strict` reject Brand→Brand coercions unless they carry an attestation comment in the same form as `dangerously_assert_sink` (`// audited: <reviewer>, <date>, <ticket-id>`). This makes the audit obligation symmetric with the sink-mediation discipline.
+  - **Brand-laundering audit qualifier.** A coercion `coercion launder : τ<:b₁> -{Pure}-> τ<:b₂>` (Brand → Brand) satisfies the non-trivial-input check (`<:b₁>` is a declared named brand satisfying the explicit Brand criterion) but represents a deployer-declared brand re-labeling. The corresponding T7 statement (§6.3) is therefore **modulo the deployer's review of the coercion table**: `lambda_rtool audit-coercions program.ltool` lists every coercion declaration with its source location, kinds of the input refinement components, and (for Brand→Brand coercions) a flagged warning. Production deployments under `--audit-mode strict` reject Brand→Brand coercions unless they carry an attestation comment in the same form as `dangerously_assert_sink` (`// audited: <reviewer>, <date>, <ticket-id>`). This makes the audit obligation symmetric with the sink-mediation discipline.
   - Output refinements are exactly as declared; other-kind components on input are not auto-propagated.
 - **Composition.** Brands compose with other kinds: `String<pat=UUID, :UserId, sink=SQL[Fragment(Literal)]>`.
-- **Audit.** `lambda-tool audit-coercions program.lt` lists all coercion declarations with source locations.
+- **Audit.** `lambda_rtool audit-coercions program.ltool` lists all coercion declarations with source locations.
 - **Failure killed.** F9.
 
 #### 4.2.6 Taint
@@ -275,7 +275,7 @@ P    ∈ position parameters per sink (see below)
 
 - **Conversion from `raw`.** Only via declared sanitizers (`String<raw> -{Pure}-> String<sink=S[Fragment(P)]>`). Sanitizer purity is mandatory (T-Sanitizer-Decl).
 - **Sanitizer signature with totality.** Sanitizers are typed `String<raw> -{Pure}-> Result<String<sink=S[Fragment(P)]>, String<{"InvalidInput"}>>`. Returning a Result preserves λ-Tool's no-unhandled-errors story for inputs that exceed implementation limits (length, encoding, regex catastrophic-backtrack). Programs match on the Result; non-Result sanitizer signatures are deprecated (kept for backward compatibility with literal-known-safe inputs only).
-- **Trusted compile-time literals.** `trusted "..." : String<sink=S[Fragment(P)]>` introduces a sanitized fragment from a literal in the program text. `trusted` literals must be string-constant expressions (not concatenations); they are syntactically auditable and listed by `lambda-tool audit`.
+- **Trusted compile-time literals.** `trusted "..." : String<sink=S[Fragment(P)]>` introduces a sanitized fragment from a literal in the program text. `trusted` literals must be string-constant expressions (not concatenations); they are syntactically auditable and listed by `lambda_rtool audit`.
 - **Trusted runtime sources (`trusted_source`).** For runtime-trusted constants (config files, environment variables, server-curated values), top-level declarations come in two forms:
 
   ```
@@ -635,7 +635,7 @@ For deployments using only built-in sinks, λ-RTool's taint kind catches the str
 3. Every sanitizer is reviewed for correctness and totality on the input space.
 4. Every `dangerously_assert_sink` and `trusted_source` declaration site is reviewed; production builds use `--audit-mode strict`.
 5. Brand-typed tool outputs are reviewed for tool-author-declared correctness.
-6. **Sink-typed lambda binders outside the closed-form keyword family are reviewed.** The closed family of sink-introducing keywords (`sanitizer`, `coercion`, `template_S`, fragment intro forms) is exempt from this obligation: their bodies are constrained by their declared types and inspected as a unit. The review obligation applies *only* to user-declared `let`/`fn` binders whose parameter type carries `<sink=S[P]>` and which are not part of the closed-form family. `lambda-tool audit` enumerates every such binder with its source location, the position tag, and the full transitive caller list. To make this tractable at scale, audit supports three modes:
+6. **Sink-typed lambda binders outside the closed-form keyword family are reviewed.** The closed family of sink-introducing keywords (`sanitizer`, `coercion`, `template_S`, fragment intro forms) is exempt from this obligation: their bodies are constrained by their declared types and inspected as a unit. The review obligation applies *only* to user-declared `let`/`fn` binders whose parameter type carries `<sink=S[P]>` and which are not part of the closed-form family. `lambda_rtool audit` enumerates every such binder with its source location, the position tag, and the full transitive caller list. To make this tractable at scale, the calculus design specifies three audit modes (the shipped `lambda_rtool audit` CLI currently implements `--json`, `--diff <ref>`, and `--require-attestation`):
    - `--diff <ref>`: show only newly-introduced sink-typed binders since `<ref>`.
    - `--transitive-clean`: mark binders whose only callers are themselves audit-clean (transitive trust closure); deployers review only the trust-boundary frontier.
    - `--require-attestation`: under `--audit-mode strict`, every reviewed binder must carry a `// audited: <reviewer>, <date>, <ticket-id>` source comment; missing attestation is a compile error.
@@ -797,7 +797,7 @@ T10 strengthens λ-Tool's Theorem 4: λ-Tool's bound is "every reduction termina
 
 ### 6.7 T11 (Standard Type Safety)
 
-**Status: target theorem, not an established result.** The erasure, preservation, and progress claims below require the completed core semantics, host-failure model, and T5 branch-containment and validity lemmas. Their current descriptions are proof obligations. In particular, an unhandled Result cannot be excused as a permitted stuck state; L5/L6 in [THEORY_FIXES.md](../../docs/THEORY_FIXES.md) track the required elaboration and progress repairs.
+**Status: target theorem, not an established result.** The erasure, preservation, and progress claims below require the completed core semantics, host-failure model, and T5 branch-containment and validity lemmas. Their current descriptions are proof obligations. In particular, an unhandled Result cannot be excused as a permitted stuck state; the required elaboration and progress obligations remain open in [CLAIM_LEDGER.md](../../docs/CLAIM_LEDGER.md).
 
 **Erasure.** For every λ-RTool program P, `erase(P)` is a well-typed λ-Tool program with the same operational behavior, modulo: (a) the implicit Pattern error-enum elaboration at tool declaration sites (which is a static refinement; both programs see the same operational behavior because the elaboration produces declared-Err values, not stuck states), and (b) the audit-log emission of `dangerously_assert_sink` (an `Audit` effect, formally tracked).
 
@@ -828,7 +828,7 @@ that MR-draft-2026-09 is implemented or conforms to this specification.
 It reports the shipped codebase rather than the pre-registration estimate.
 Two modules (`audit`, `refine`) were planned;
 four others (`context`, `mock_tools`, `openapi`, `parser_helpers`,
-`lambda_tool`) were added during implementation and were not in the
+`lambda_rtool`) were added during implementation and were not in the
 original estimate.
 
 | Module | LOC (.ml + .mli) | Role |
@@ -840,27 +840,34 @@ original estimate.
 | `eval` | 758 + 99 = 857 | Reference interpreter (fuel-based for termination tests), Pattern I/O regex check + `Err` lifting, audit-log channel, template combinator runtime, tool-callback protocol |
 | `lexer.mll` + `parser.mly` | 156 + 753 = 909 | Surface-syntax grammar including all refinement forms |
 | `parser_helpers` | 99 | Disambiguation helpers used from the parser |
-| `audit` | 359 + 87 = 446 | `lambda_tool audit` CLI subcommand, strict-mode thresholds (deployer-config knobs per §4.2.6), audit-log emitter, asserter-identity tracking |
+| `audit` | 359 + 87 = 446 | `lambda_rtool audit` CLI subcommand, strict-mode thresholds (deployer-config knobs per §4.2.6), audit-log emitter, asserter-identity tracking |
 | `openapi` | 646 + 39 = 685 | OpenAPI / JSON Schema → λ-RTool translator (§7.2) |
 | `mock_tools` | 71 + 18 = 89 | JSON↔value bridge for the CLI's `--mocks` flag and the Python package's executor protocol |
 | `context` | 36 + 28 = 64 | Auxiliary typing context plumbing |
-| `lambda_tool` | 180 + 112 = 292 | Public library API: `typecheck`, `run`, `run_with_tools`, surface-syntax printers (`pp_ty`, `string_of_ty`, `pp_value`, `string_of_value`, `pp_effs`, `string_of_effs`), `format_runtime_error` |
+| `lambda_rtool` | 180 + 112 = 292 | Public library API: `typecheck`, `run`, `run_with_tools`, surface-syntax printers (`pp_ty`, `string_of_ty`, `pp_value`, `string_of_value`, `pp_effs`, `string_of_effs`), `format_runtime_error` |
 | **Total library** | **8,544** | - |
 | Tests | 9,130 across 19 files / 626 tests run | Per-kind subtyping, narrowing, taint corpus, template combinators, OpenAPI translator, runtime, sanitizer, trusted-source, bidirectional, claims, theorems (20 QCheck properties × 10k cases each) |
 
-The historical implementation used pure OCaml and no SMT solver. Its
-tests are not a proof of MR-draft-2026-09 soundness; in particular, they
-do not discharge the repaired L1/L2/L4 obligations.
+The shipped implementation uses pure OCaml and no SMT solver, and implements
+the single-refinement **SR-1** fragment documented in
+`../../docs/SR1_CONTRACT.md` rather than the full multi-refinement
+**MR-draft-2026-09** calculus specified in §§4–6. Its tests are not a proof of
+MR-draft-2026-09 soundness; in particular, they do not discharge the repaired
+L1/L2/L4 obligations.
 
-The public library API surface (`lambda_tool.mli`) is the integration
-point for the Python package and any non-OCaml host. It exposes
+The public library API surface (`lib/lambda_rtool.mli`) is the integration
+point for the Python harness and any non-OCaml host. It exposes
 typecheck/run entry points, the result types, and surface-syntax
 pretty-printers (distinguished from the auto-derived `ppx_deriving.show`
-debug printers, which remain accessible on the underlying modules).
+debug printers, which remain accessible on the underlying modules). The
+shipped CLI executable is `lambda_rtool` (`bin/main.ml`), supporting
+`--typecheck`, `--json`, `--mocks`, `--interactive`, `--serve-tools`,
+`--audit-mode`, `--fuel`, plus the `import-openapi`, `audit`, and
+`audit-coercions` subcommands.
 
 ### 7.2 OpenAPI Translator
 
-`lambda-tool import-openapi spec.yaml` mechanically translates JSON Schema constraints:
+`lambda_rtool import-openapi spec.json` mechanically translates JSON-form OpenAPI 3.x documents (parsed with `Yojson`; convert YAML specs to JSON first) into λ-RTool tool declarations:
 - `enum` → Enum.
 - `minimum`, `maximum` → Range.
 - `minLength`, `maxLength`, `minItems`, `maxItems` → Length.
@@ -1086,7 +1093,7 @@ Separate sub-experiment from the value-of-kind ablations:
 
 | Arm | Refinement vocabulary | Type checker |
 |-----|-----------------------|--------------|
-| **A. λ-RTool** | Closed grammar in λ-RTool surface syntax | `lambda-tool typecheck` |
+| **A. λ-RTool** | Closed grammar in λ-RTool surface syntax | `lambda_rtool --typecheck` |
 | **B. Closed-Python** | Closed grammar in Python: `Literal[...]` for Enum, `conint(ge=…, le=…)` / `Annotated[int, Ge(…), Le(…)]` for Range, `constr(min_length=…, max_length=…)` for Length, named `Pattern` types via `Annotated[str, AfterValidator(uuid_validator)]` from a *fixed* validator library, `NewType` for Brand, and a project-supplied `Tainted[S, P]` newtype family for Taint | `pyright --strict` |
 | **C. Open-Python** | Open predicates: `Annotated[..., AfterValidator(lambda x: ...)]` with arbitrary lambda body | `pyright --strict` |
 

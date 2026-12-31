@@ -163,7 +163,7 @@ let test_non_sink_lambda_not_listed () =
   Alcotest.(check int) "no sink lambda binders" 0
     (count_kind Audit.KSinkLambdaBinder sites)
 
-(* P1-A regression: sink hidden inside a record field is still flagged. *)
+(* Sink hidden inside a record field must still be flagged. *)
 let test_sink_inside_record_param_listed () =
   let src = {|
     let g = fn r : {q: String<sink=SQL[Fragment(Literal)]>} => r in
@@ -174,7 +174,7 @@ let test_sink_inside_record_param_listed () =
   Alcotest.(check int) "record-wrapped sink param flagged" 1
     (count_kind Audit.KSinkLambdaBinder sites)
 
-(* P1-A regression: sink hidden inside a List is still flagged. *)
+(* Sink hidden inside a List must still be flagged. *)
 let test_sink_inside_list_param_listed () =
   let src = {|
     let g = fn xs : List String<sink=SQL[Fragment(Literal)]> => xs in
@@ -319,7 +319,7 @@ let g = fn s : String<sink=SQL[Fragment(Literal)]> => s in
   let missing = Audit.missing_attestation ~source:src sites in
   Alcotest.(check int) "missing because no comma" 1 (List.length missing)
 
-(* P1-B regression: only one comma is also malformed (need two for the
+(* Only one comma is also malformed (need two for the
    reviewer/date/ticket triple). *)
 let test_attestation_invalid_one_comma () =
   let src =

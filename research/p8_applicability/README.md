@@ -1,8 +1,9 @@
-# P8 finite applicability pilot
+# Finite Applicability Selection Pilot (P8)
 
-This is an isolated, LLM-free mechanics experiment for PLAN P8 and THEORY_FIXES
-R1/R4/R5. It uses a frozen 12-scenario report task: two services (`alpha`,
-`beta`), three valid page limits (10, 25, 50), and two weekdays (`mon`, `fri`).
+This is an isolated, LLM-free mechanics experiment evaluating guard-breadth
+candidate selection on a finite scenario domain. It uses a frozen 12-scenario
+report task: two services (`alpha`, `beta`), three valid page limits (10, 25,
+50), and two weekdays (`mon`, `fri`).
 
 Candidates carry typed metadata rather than behavior selected by an identifier:
 
@@ -13,11 +14,11 @@ Candidates carry typed metadata rather than behavior selected by an identifier:
   baseline.
 
 `guard_matches` and `execute` read only that metadata, so renaming a candidate
-never changes its outcome. Guard-only breadth (`guard_coverage`, R1/R5) ignores
-body correctness and token padding: candidates with the same guard score the
-same even when one body is wrong or verbose.
+never changes its outcome. Guard-only breadth (`guard_coverage`) ignores body
+correctness and token padding: candidates with the same guard score the same
+even when one body is wrong or verbose.
 
-## Selection protocol
+## Selection Protocol
 
 `select(strategy, candidates, train, selection, budget)`:
 
@@ -60,7 +61,7 @@ python3 research/p8_applicability/experiment.py --out research/p8_applicability/
 python3 -m unittest discover -s research/p8_applicability -p 'test_*.py'
 ```
 
-## Current mechanics result
+## Current Mechanics Result
 
 With the default seed and a 30-call shared budget, every selector observes the
 broad wrong-entity candidate on an `alpha` training case and excludes it. The

@@ -328,11 +328,10 @@ let test_traverse_declared_narrower_than_input_rejected () =
    but the body would invoke an effectful function as if it were Pure.
    [check_arrow_effects] walks containers to catch this.
 
-   This was the round-1 P0 finding: with only [subtype_refinements], a
-   non-Lam callback bypasses arrow-effect subtyping entirely (the named
-   function was typed at its declaration site under a Pure-arrow
-   parameter, so its body has empty effects, and [map] sees a Pure
-   callback). *)
+   Without [check_arrow_effects], a non-Lam callback bypasses
+   arrow-effect subtyping entirely (the named function was typed at its
+   declaration site under a Pure-arrow parameter, so its body has empty
+   effects, and [map] sees a Pure callback). *)
 let is_effect_violation = function
   | Typing.EffectViolation _ -> true | _ -> false
 

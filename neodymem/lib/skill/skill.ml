@@ -80,9 +80,8 @@ type serializable = {
 let lambda_rtool_dep_version = "0.2.1"
 
 (* Surface-syntax pretty-print of a [ty]; deterministic on the AST
-   modulo source positions (per LAMBDA_RTOOL.md §9 pretty-printer
-   property).  Used by [Skill_registry] for the canonical-hash key
-   under [lookup_by_sig]. *)
+   modulo source positions (see lambda-rtool/paper/SPEC.md).  Used by
+   [Skill_registry] for the canonical-hash key under [lookup_by_sig]. *)
 let canonical_sig_string (ty : Lambda_rtool.Syntax.ty) : string =
   Lambda_rtool.string_of_ty ty
 

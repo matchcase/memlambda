@@ -374,7 +374,7 @@ let test_emitted_source_typechecks () =
   let t = translate_str spec in
   typecheck_emitted t.source
 
-(* === P0 regressions: emitted source must always parse === *)
+(* === Parser-validity regressions: emitted source must always parse === *)
 
 (* Unbounded range: only [minimum] given. Old code emitted [Int<1..max>]
    which parser rejects (no [max] keyword). *)
@@ -451,10 +451,10 @@ let test_reserved_keyword_op_id () =
     (contains t.source "tool let:");
   typecheck_emitted t.source
 
-(* Review-pass P0 regression: 'length' became a reserved keyword in
-   the lexer when [length(t)] was added (SPEC §4.5.5). The OpenAPI
-   translator's reserved_keywords list must include it; otherwise a
-   parameter named [length] silently emits unparseable surface syntax. *)
+(* 'length' is a reserved keyword in the lexer for [length(t)]
+   (SPEC §4.5.5). The OpenAPI translator's reserved_keywords list must
+   include it; otherwise a parameter named [length] silently emits
+   unparseable surface syntax. *)
 let test_length_reserved_keyword () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -564,9 +564,9 @@ let test_response_string_no_sink_stub () =
   Alcotest.(check int) "no sink stubs for response strings"
     0 (List.length t.sink_stubs)
 
-(* === SPEC §7.2 deferred-item regressions ================================= *)
+(* === SPEC §7.2 additional schema-translation cases ======================= *)
 
-(* P1: HTTP method/path preserved as a comment above the tool decl. *)
+(* HTTP method/path preserved as a comment above the tool decl. *)
 let test_http_method_path_in_comment () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -580,7 +580,7 @@ let test_http_method_path_in_comment () =
     "comment shows HTTP method + path";
   typecheck_emitted t.source
 
-(* P1: oneOf yields a structured warning (not the generic "lacks 'type'"). *)
+(* oneOf yields a structured warning (not the generic "lacks 'type'"). *)
 let test_oneof_warns_explicitly () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -599,7 +599,7 @@ let test_oneof_warns_explicitly () =
     (List.exists (fun (w : Openapi.warning) -> contains w.message "oneOf")
        t.warnings)
 
-(* P1: anyOf gets its own warning. *)
+(* anyOf gets its own warning. *)
 let test_anyof_warns_explicitly () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -618,7 +618,7 @@ let test_anyof_warns_explicitly () =
     (List.exists (fun (w : Openapi.warning) -> contains w.message "anyOf")
        t.warnings)
 
-(* P1: nullable: true emits a warning. *)
+(* nullable: true emits a warning. *)
 let test_nullable_warns () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -637,7 +637,7 @@ let test_nullable_warns () =
     (List.exists (fun (w : Openapi.warning) -> contains w.message "nullable")
        t.warnings)
 
-(* P1: 'required' array with optional properties emits an info warning. *)
+(* 'required' array with optional properties emits an info warning. *)
 let test_required_array_with_optionals () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -661,7 +661,7 @@ let test_required_array_with_optionals () =
        contains w.message "required" && contains w.message "optional")
        t.warnings)
 
-(* P1: header parameters are dropped + warned. *)
+(* header parameters are dropped + warned. *)
 let test_header_params_dropped () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -683,7 +683,7 @@ let test_header_params_dropped () =
   Alcotest.(check bool) "X-Trace dropped" false
     (contains t.source "X-Trace")
 
-(* P1: cookie parameters are dropped + warned. *)
+(* cookie parameters are dropped + warned. *)
 let test_cookie_params_dropped () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -702,7 +702,7 @@ let test_cookie_params_dropped () =
   Alcotest.(check bool) "session not emitted" false
     (contains t.source "session:")
 
-(* P1 round-2: max-only length emits [len ..N], not [len 0..N]. *)
+(* Max-only length emits [len ..N], not [len 0..N]. *)
 let test_string_length_only_max_emits_clean_form () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -722,7 +722,7 @@ let test_string_length_only_max_emits_clean_form () =
     (contains t.source "len 0..64");
   typecheck_emitted t.source
 
-(* P2: warning text distinguishes reserved keyword vs invalid characters. *)
+(* Warning text distinguishes reserved keyword vs invalid characters. *)
 let test_warning_text_distinguishes_reserved_vs_invalid () =
   let spec = {|{
     "openapi": "3.0.0",
@@ -781,7 +781,7 @@ let () =
     "round-trip", [
       test_case "emitted source typechecks" `Quick test_emitted_source_typechecks;
     ];
-    "p0-regressions", [
+    "parser-validity", [
       test_case "unbounded minimum range" `Quick test_unbounded_minimum_range;
       test_case "unbounded maximum range" `Quick test_unbounded_maximum_range;
       test_case "unrefined array → 'List T'" `Quick test_unrefined_array;
@@ -794,10 +794,10 @@ let () =
         test_pattern_and_length_warn;
       test_case "response strings produce no sink stubs" `Quick
         test_response_string_no_sink_stub;
-      test_case "length reserved keyword (review-pass P0)" `Quick
+      test_case "length reserved keyword" `Quick
         test_length_reserved_keyword;
     ];
-    "deferred-items", [
+    "schema-warnings", [
       test_case "HTTP method/path comment in source" `Quick
         test_http_method_path_in_comment;
       test_case "oneOf gets explicit warning" `Quick

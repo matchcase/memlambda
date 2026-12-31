@@ -1,175 +1,29 @@
 # memlambda
 
-**An AI agent that typechecks tool calls and can explain why it changed its mind.**
+**memlambda typechecks generated tool programs before execution and tracks belief justifications so retracting a premise invalidates dependent cached skills.**
 
 Independent research by Sarthak Shah ([matchcase](https://github.com/matchcase)).
 
-The model writes **λ-RTool** programs. An OCaml checker validates them against
-declared tool signatures before execution. **neodymem** records beliefs,
-their justifications and retractions using an assumption-based truth
-maintenance system (ATMS) and event calculus.
+Agents fail in two coupled ways: untrusted data reaches a sensitive tool sink, or a stale belief drives a bad decision. **memlambda** addresses both structurally by pairing two OCaml substrates under a Python agent harness:
 
-## At a Glance / Verification Summary
+- **λ-RTool**: a refinement-typed intermediate representation (IR) for programmatic tool calling. The model synthesizes a λ-RTool program that an OCaml typechecker validates against declared tool signatures, refinement kinds, and taint rules before execution.
+- **neodymem**: a persistent neuro-symbolic memory daemon combining an assumption-based truth maintenance system (ATMS) with an Event Calculus timeline. Every belief carries an inspectable justification graph (`why`), contradictions retract with recorded reasons, and mutating writes persist across restarts.
 
-| Question | What the offline tests check |
-|---|---|
-| Can raw input reach a SQL sink? | The checker rejects a direct `String<raw>` → `SQL[Final]` flow. The [SQLite demo](agent/demo_real.py) also runs a host-supplied template with a quoted hostile input. |
-| What if a tool returns an invalid value? | Seven [output boundary tests](lambda-rtool/test/test_boundary.ml) exercise Range, Length and Enum checks, including a violation inside a list. |
-| What happens after a crash? | The [SIGKILL harness](agent/test_crash_resume.py) checks three kill points on a simulated ledger. An uncertain write is retried with its key or flagged for review if no key is supported. |
-| Does a revision change the next decision? | The [scripted benchmark](agent/bench_consistency.py) checks for stale facts in assembled inputs. What a model infers from those inputs remains unverified. |
+### Concrete Example: Belief Revision Invalidates a Cached Skill
 
-**Scope.** SQL mediation assumes audit-clean programs, trusted declarations and
-correct sanitizers. Host tools run unsandboxed. Universal type soundness,
-implicit-flow protection and end-to-end crash guarantees remain unproved.
-The [claim ledger](docs/CLAIM_LEDGER.md) separates tests from proof obligations.
+Suppose the workspace holds `writable(stagingDb)` (from an earlier `teach --fact 'writable(stagingDb)'`) and promotes a verified λ-RTool maintenance skill whose support cites that belief. Later, an operator runs `revise --fact 'readOnly(stagingDb)'`:
 
-In the [offline run on 2026-12-25](docs/PLAN_PROGRESS.md#offline-release-verification-2026-12-25),
-**1,113 OCaml tests and 56 pytest cases passed.** Run from the workspace
-root after [setup](#quickstart). Local sockets and loopback are required.
-No model credentials are needed.
-
-```bash
-opam exec -- dune build
-opam exec -- dune runtest --force
-python3 -m pytest -q
-```
-
----
-
-## Architecture
-
-```
-                         ┌──────────────────────────────────────────────┐
-                         │                  the LLM (Claude)             │
-                         │   emits λ-RTool programs / extracts facts      │
-                         └───────▲───────────────────────┬───────────────┘
-                                 │  type errors fed back  │  NL text
-              ┌──────────────────┴──────────┐            │
-              │      synthesizer.py          │            ▼
-   task ───►  │  prompt → program → repair   │     ┌──────────────┐
-              └──────────────┬───────────────┘     │ extractor.py │ NL → propositions
-                             │ λ-RTool source       └──────┬───────┘
-                             ▼                              │ remember_proposition
-                  ┌────────────────────┐                   ▼
-                  │ λ-RTool typechecker │            ┌──────────────────┐
-                  │  (main.exe, OCaml)  │            │ neodymem_client  │  JSON-RPC / UNIX
-                  │  checks sink types  │            │      .py         │  socket (NDJSON)
-                  └─────────┬───────────┘            └────────┬─────────┘
-                  well-typed │                                 │
-                             ▼                                 ▼
-                  ┌────────────────────┐            ┌──────────────────────┐
-                  │    executor.py     │            │   neodymem daemon    │
-                  │ mock or real tools │            │  ATMS + event calc   │  why / holds_now
-                  │ (--mocks / bridge) │            │  beliefs + log       │  recall / retract
-                  └────────────────────┘            └──────────────────────┘
-                             ▲                                 ▲
-                             │                                 │
-                             └────────────┬────────────────────┘
-                                          │
-                              ┌───────────┴────────────┐
-                              │       agent.py         │   the loop:
-                              │   MemLambdaAgent       │   teach · handle_task
-                              │  owns daemon lifecycle │   explain · revise
-                              └────────────────────────┘
-```
-
-`MemLambdaAgent.handle_task` opens an episode and recalls relevant facts.
-It can reuse a validated skill or synthesize a λ-RTool program, feeding
-type errors back to the model for repair. After typechecking and audit,
-the executor runs mock tools or calls the host over the `--serve-tools`
-stdio bridge. The agent records the outcome and closes the episode.
-
----
-
-## Components
-
-| Layer | What it does | Contract / docs |
-|---|---|---|
-| **λ-RTool** | Refinement-typed IR (Enum, Range, Length, Pattern, Brand, Taint). The checker rejects ill-typed programs before execution. The Python executor also audits the program. | [`lambda-rtool/README.md`](lambda-rtool/README.md), [`lambda-rtool/skill.md`](lambda-rtool/skill.md) |
-| **neodymem** | ATMS + event-calculus memory daemon: justified, persistent, revisable beliefs over a JSON-RPC UNIX socket. | [`neodymem/PROTOCOL.md`](neodymem/PROTOCOL.md) |
-| `agent/synthesizer.py` | NL task → λ-RTool program; typecheck via the CLI; repair loop feeds the full type error back to the LLM. | system prompt is `lambda-rtool/skill.md` |
-| `agent/executor.py` | Run a well-typed program against mock tools (`run`, `--mocks`) or real host-side Python tools over the stdio bridge (`run_real`, `--serve-tools`). | - |
-| `agent/extractor.py` | Neural→symbolic bridge: English → `remember_proposition` payloads with one retry on invalid output. | - |
-| `agent/neodymem_client.py` | Typed Python client for the daemon (handshake, recall, why, assume, commit, retract, episodes, …). | mirrors `neodymem/PROTOCOL.md` |
-| `agent/llm.py` | Shared LLM gateway (headless `claude -p`). | - |
-| `agent/agent.py` | **`MemLambdaAgent`**: owns the daemon lifecycle and ties everything together (`teach`, `handle_task`, `explain`, `revise`). | this file |
-| `agent/demo.py` | The three-act showcase (below). | this file |
-
-### The agent verbs
-
-- **`teach(text)`**: extract propositions and commit them to memory.
-- **`handle_task(task)`**: the full loop above; returns a `TaskResult` carrying
-  the recalled context, every synthesis attempt + error, the final program,
-  inferred type, execution result, written memory ids, and the episode id.
-  With `tools=...`, the agent checkpoints the program before execution.
-  Register writes in `write_tools` so [the intent log](agent/resume.py)
-  records each write and its outcome. Key-based recovery requires the
-  endpoint to retain and deduplicate the key.
-  By default the agent promotes successful programs to [skills](agent/skills.py).
-  A recalled skill can skip synthesis if it clears the nomination threshold
-  and passes checks for demotion, prelude changes and retracted supporting
-  memories.
-- **`explain(memory_id)`**: walk the `why()` justification graph and render a
-  readable indented derivation chain (pure formatting, no LLM).
-- **`revise(text)`**: check for contradictions and record the resolution.
-  Source rank takes precedence. By default the newer fact wins a tie.
-  With `clarify=True`, a same-rank conflict can become a pending question.
-- **`resume_interrupted(tools, write_tools=...)`**: discover open episodes,
-  recheck the checkpointed program and replay it. Reads may run again.
-  The journal supplies completed write results. For an uncertain write,
-  the agent retries with the original key when supported or reports the
-  unresolved step.
-
----
-
-## memd: the CLI
-
-The `memd` CLI (`agent/memd.py`) turns a directory into an agent workspace.
-
-```bash
-python3 agent/memd.py -C ~/ws init      # scaffold memd.toml (tools, mutex/functional decls)
-python3 agent/memd.py -C ~/ws doctor    # health: binaries, config, prelude typecheck, lint, daemon
-python3 agent/memd.py -C ~/ws teach --fact 'readOnly(stagingDb)'   # no LLM
-python3 agent/memd.py -C ~/ws ask "is the staging database writable"  # answers from memory, cited
-python3 agent/memd.py -C ~/ws revise --fact 'writable(stagingDb)'  # contradiction → retract w/ reason
-python3 agent/memd.py -C ~/ws revise --fact '...' --clarify        # same-rank conflict → a QUESTION
-python3 agent/memd.py -C ~/ws clarify <id> --adopt                 # (or --keep) answer it, with receipts
-python3 agent/memd.py -C ~/ws why <memory-id>                      # the receipts
-python3 agent/memd.py -C ~/ws task "record the deploy in the notes"  # may invoke the LLM
-python3 agent/memd.py -C ~/ws resume    # attempt recovery of open episodes
-python3 agent/memd.py -C ~/ws log       # prompt provenance: what reached which decision
-python3 agent/memd.py -C ~/ws standing add "record the heartbeat in the notes" --every 5m
-python3 agent/memd.py -C ~/ws run       # supervisor, may invoke the LLM
-```
-
-The checker validates tool signatures from `memd.toml` and `doctor` warns
-about weak signatures. `ask` can decline to answer when recall finds no
-support. `task` can reuse a promoted skill without synthesis.
-
-`memd run` stores standing tasks as beliefs. The supervisor attempts
-recovery before starting new work. After `pause_after` consecutive failures,
-it pauses the task and records a reason. Use `why` to inspect the reason
-and `standing resume` to lift the pause. The `--accel` option speeds up
-the supervisor clock for demos. Daemon timestamps stay on wall time.
-
-`python3 agent/memd.py -C . demo --show-rejected` runs five scripted checks.
-It shows cited recall, rejection of a raw SQL argument, key reuse after
-SIGKILL, retraction with a reason and supervision of a flaky tool. It
-leaves the workspace available for inspection. Add `--live` to use a
-model for synthesis.
-
----
+1. `neodymem` detects the declared `readOnly` / `writable` mutex conflict and retracts `writable(stagingDb)` with a recorded reason instead of keeping both assertions live.
+2. On the next task, `agent/skills.py` checks the cached skill's live support, sees its premise was retracted, and refuses to replay the stale skill.
+3. Running `why "$MEMORY_ID"` prints the derivation and retraction receipt verbatim, while `λ-RTool` statically blocks any untrusted `String<raw>` argument from reaching a declared `SQL[Final]` sink without passing through a host-declared sanitizer and `template_sql`.
 
 ## Quickstart
 
-Both OCaml projects share the root `dune-workspace`. On Linux, install
-opam, the LMDB development library (`liblmdb-dev` on Ubuntu), `pkg-config`
-and Python 3.13 with `venv`. The agent uses the Python standard library.
-The offline test runner also needs pytest.
+Both OCaml components share the root `dune-workspace`. On Linux, install `opam`, `liblmdb-dev`, `pkg-config`, and Python 3.10+ (CI tests OCaml 5.3 with Python 3.13 for integration tests and Python 3.10 for the stdlib runtime check). The agent runtime uses only the Python standard library; offline test collection requires `pytest`.
 
 ```bash
-# One-time setup from the repository root. Skip switch creation if using
-# an existing OCaml 5.3 or 5.4 switch.
+# One-time setup from the repository root
+# (Skip switch creation if you already have an OCaml 5.3 or 5.4 switch.)
 opam switch create . 5.4.0
 eval "$(opam env)"
 opam install --deps-only --with-test -y ./lambda-rtool ./neodymem
@@ -177,105 +31,178 @@ python3 -m venv .venv
 . .venv/bin/activate
 python3 -m pip install pytest
 
-# Build and verify offline.
+# Build both OCaml binaries
 opam exec -- dune build
+
+# Run the five-beat offline demo first (no LLM credentials required; prints a live typechecker rejection)
+python3 agent/demo_memd.py --show-rejected
+
+# Run the full offline verification suite
 opam exec -- dune runtest --force
 python3 -m pytest -q
-
-# Watch the scripted demo without an LLM.
-python3 agent/demo_memd.py --show-rejected
 ```
 
-The optional live tests (`agent/test_memory_layer.py`,
-`agent/test_synthesis.py`) and `agent/demo.py` invoke `claude -p`
-with your Claude Code authentication and may incur charges. The
-[offline pytest configuration](pytest.ini) excludes these scripts.
+Local Unix domain sockets and loopback access are required by the daemon tests. The build produces two OCaml binaries invoked by the Python harness:
 
-The Python layer calls these two binaries.
-
-```
-_build/default/neodymem/bin/neodymem.exe        # the memory daemon (init / daemon / …)
-_build/default/lambda-rtool/bin/main.exe        # the typechecker / executor CLI
+```text
+_build/default/neodymem/bin/neodymem.exe        # memory daemon (init / daemon / ...)
+_build/default/lambda-rtool/bin/main.exe        # typechecker / executor / auditor CLI
 ```
 
----
+Optional live-LLM tests (`agent/test_memory_layer.py`, `agent/test_synthesis.py`) and `agent/demo.py` invoke `claude -p` using your local Claude Code authentication and may incur API charges. They are excluded by [pytest.ini](pytest.ini).
 
-## The demo: three acts
+## Verification Summary & Scope
 
-`python3 agent/demo.py` runs a self-checking narrative and prints a scoreboard.
+The offline suite exercises **1,113 OCaml tests across 45 suites** (700 λ-RTool tests including 7 output boundary cases and 7 SR-1 contract cases; 348 neodymem unit tests; 65 invariant falsifiers) and **56 pytest cases** (26 MemoryAgentBench adapter mock tests, 22 finite applicability tests, and 8 standalone offline integration drivers). See [docs/testing.md](docs/testing.md) for the complete command-by-command test matrix.
 
-- **Act 1: Checking a SQL sink.** The checker rejects a hand-written
-  program that passes raw input to the sink. The synthesis task asks for a
-  sanitizer and `template_sql` with a host-supplied template. Execution
-  uses a mock row count. The separate [SQLite demo](agent/demo_real.py)
-  checks the database contents after the hostile lookup.
-- **Act 2: Memory with receipts.** The agent learns two facts, uses
-  recalled context in a task, closes the daemon and reopens the same store.
-  It checks recall after that restart and prints a justification chain.
-- **Act 3: An agent that changes its mind.** New information contradicts a held
-  belief. The agent detects the conflict, retracts the loser with a reason
-  (same rank, newer wins), commits the new fact, and `holds_now` / `recall` reflect the
-  revision.
+| Property | What the offline suite checks |
+|---|---|
+| Untrusted input to a SQL sink | The checker statically rejects a direct `String<raw>` -> `SQL[Final]` flow. The [SQLite demo](agent/demo_real.py) executes a host-supplied template against quoted hostile input and verifies all seed rows survive. |
+| Invalid tool return values | Seven [output boundary tests](lambda-rtool/test/test_boundary.ml) check `Range`, `Length`, and `Enum` violations at tool boundaries, including nested list elements; bridge tests check `Pattern` enforcement. |
+| Process crash during external writes | The [SIGKILL harness](agent/test_crash_resume.py) kills the agent at three write-barrier points against a simulated ledger, retrying with the deterministic idempotency key when supported or reporting the unresolved step with a receipt. |
+| Belief revision reaching later decisions | The [consistency benchmark](agent/bench_consistency.py) tracks correct answers, unanswered (`unknown`) queries, wrong answers, and stale facts in assembled decision inputs across daemon restarts (150 events, seed 7, 2 restarts: 0 wrong answers, 0 stale inputs across 44 queries). |
 
----
+**Scope discipline.** SQL mediation assumes audit-clean programs, trusted host declarations, and correct host sanitizers. Host tools execute unsandboxed with process privileges. Universal type soundness, implicit-flow non-interference, and full crash/recovery proofs remain open obligations. See the [Claim and Conformance Ledger](docs/CLAIM_LEDGER.md) for the exact separation between implemented tests and open proof obligations.
 
-## Test matrix
+## Architecture
 
-| Suite | What it covers | How to run |
+```text
+                         ┌──────────────────────────────────────────────┐
+                         │             the LLM (Claude CLI)             │
+                         │   emits λ-RTool programs / extracts facts    │
+                         └───────▲───────────────────────┬──────────────┘
+                                 │  type errors fed back │  NL text
+              ┌──────────────────┴──────────┐            │
+              │      synthesizer.py         │            ▼
+   task ───►  │  prompt → program → repair  │     ┌──────────────┐
+              └──────────────┬──────────────┘     │ extractor.py │ NL → propositions
+                             │ λ-RTool source     └──────┬───────┘
+                             ▼                           │ remember_proposition
+                  ┌────────────────────┐                 ▼
+                  │ λ-RTool typechecker│          ┌──────────────────┐
+                  │  (main.exe, OCaml) │          │ neodymem_client  │ JSON-RPC / Unix
+                  │  checks sink types │          │      .py         │ socket (NDJSON)
+                  └─────────┬──────────┘          └────────┬─────────┘
+                  well-typed│                              │
+                            ▼                              ▼
+                  ┌────────────────────┐          ┌──────────────────────┐
+                  │    executor.py     │          │   neodymem daemon    │
+                  │ mock or real tools │          │  ATMS + event calc   │ why / holds_now
+                  │ (--mocks / bridge) │          │  beliefs + log       │ recall / retract
+                  └────────────────────┘          └──────────────────────┘
+                            ▲                              ▲
+                            │                              │
+                            └────────────┬─────────────────┘
+                                         │
+                             ┌───────────┴────────────┐
+                             │       agent.py         │  the loop:
+                             │   MemLambdaAgent       │  teach · handle_task
+                             │  owns daemon lifecycle │  explain · revise
+                             └────────────────────────┘
+```
+
+`MemLambdaAgent.handle_task` opens an episode in `neodymem` and recalls relevant justified facts. It either reuses a validated skill (skipping synthesis) or synthesizes a λ-RTool program, feeding full compiler errors back to the model for repair. After static typechecking and the Python audit gate, `executor.py` runs mock tools or calls real host-side Python tools over the `--serve-tools` stdio bridge, records the outcome, and closes the episode.
+
+## Components
+
+| Layer | Role | Documentation |
 |---|---|---|
-| OCaml | λ-RTool refinement, audit, runtime and bridge cases, including QCheck properties. neodymem unit tests and invariant falsifiers. | `opam exec -- dune runtest --force` |
-| Python: offline | Adapter tests with mock backbones, the finite P8 experiment and [eight standalone integration drivers](agent/test_offline_integration.py), including the crash harness. | `python3 -m pytest -q` |
-| Python: memory layer (live LLM) | Daemon client methods, an extractor round-trip, and persistence across a daemon restart. | `python3 agent/test_memory_layer.py` |
-| Python: synthesis layer (live LLM) | Three tasks end to end: happy-path multi-tool fetch, the SQL-taint rejection + safe repair, and a refinement-range repair. | `python3 agent/test_synthesis.py` |
-| Python: real execution | The `--serve-tools` stdio bridge end to end (no LLM needed): arithmetic, Pattern pass/runtime-reject on bridged values, tool-error propagation. | `python3 agent/test_real_exec.py` |
-| Integration: the demo (live LLM) | The three acts above, with per-act assertions; exits 0 only if all pass. | `python3 agent/demo.py` |
-| Integration: real SQL | The SQLite lookup checks row counts, rejection of raw input and survival of all four seed rows. | `python3 agent/demo_real.py` |
-| Python: crash resume (no LLM) | One baseline and six SIGKILL scenarios. Checks raw calls, effective writes and failure receipts on the simulated ledger. | `python3 agent/test_crash_resume.py` |
-| Python: procedural memory (no LLM) | Skill promotion/reuse: repeat + paraphrased tasks handled with zero synthesis calls, persistence across agent death, justified invalidation on a supporting fact's retraction (receipt carried), failure-streak demotion with `why()`-preserved reason, prelude-drift refusal. | `python3 agent/test_skill_reuse.py` |
-| Benchmark: consistency over time (no LLM) | Compares scripted answers and assembled inputs against an oracle. Checks for wrong answers and stale inputs across two daemon restarts. | `python3 agent/bench_consistency.py --events 150 --seed 7 --restarts 2` |
-| Python: memd CLI (no LLM) | The full verb chain in a scratch workspace: init/doctor (prelude typechecked by the real checker, lint), structured teach, cited ask + structured refusal, mutex revise with receipts, skill-reused `task` executing a real Write under the intent log, provenance log. | `python3 agent/test_memd.py` |
-| Python: supervisor / standing tasks (no LLM) | The always-on loop under a 600× accelerated clock: standing tasks committed as durable beliefs, orphaned-episode recovery at start, skill-reused scheduled runs (distinct intent-log keys per occurrence), the 3-consecutive-failures pause policy with a durable receipted pause, resume/rm with receipts, stale-supervisor-lease detection in doctor. | `python3 agent/test_standing.py` |
-| Integration: the memd demo (no LLM) | The scripted five-beat demo, each beat asserted against a paper claim: receipts (C3), live injection rejection (C1), key reuse after SIGKILL (C2), retraction with reasons (C3), accelerated unattended supervision with a flaky tool absorbed by policy (thesis). | `python3 agent/demo_memd.py --show-rejected` |
+| **λ-RTool** | Refinement-typed IR (`Enum`, `Range`, `Length`, `Pattern`, `Brand`, `Taint`). Rejects ill-typed programs statically; validates runtime boundaries. | [lambda-rtool/README.md](lambda-rtool/README.md), [lambda-rtool/skill.md](lambda-rtool/skill.md), [SR1_CONTRACT.md](docs/SR1_CONTRACT.md) |
+| **neodymem** | ATMS + Event Calculus memory daemon: justified, persistent, revisable beliefs over JSON-RPC NDJSON. | [neodymem/PROTOCOL.md](neodymem/PROTOCOL.md), [neodymem/NEODYMEM.md](neodymem/NEODYMEM.md) |
+| `agent/synthesizer.py` | Natural-language task -> λ-RTool program, typechecked via `main.exe` with compiler-error repair feedback. | System prompt: [lambda-rtool/skill.md](lambda-rtool/skill.md) |
+| `agent/executor.py` | Executes well-typed, audit-clean programs against mocks (`--mocks`) or live Python host tools (`--serve-tools`). | [agent/README.md](agent/README.md) |
+| `agent/extractor.py` | Neural-to-symbolic bridge: English text -> `remember_proposition` payloads with schema retry. | [neodymem/PROTOCOL.md](neodymem/PROTOCOL.md) |
+| `agent/neodymem_client.py` | Typed Python stdlib client for the daemon (`hello`, `recall`, `why`, `assume`, `commit`, `retract`, episodes, ...). | Mirrors [neodymem/PROTOCOL.md](neodymem/PROTOCOL.md) |
+| `agent/resume.py` | Write-barrier intent journal (`stepIntent` -> `stepReached` -> call -> `stepOutcome` -> `stepClosed`) for crash recovery. | [agent/README.md](agent/README.md) |
+| `agent/skills.py` | Procedural memory: promotes verified programs to reusable skills, re-typechecks against the current prelude, and invalidates on retracted support. | [agent/skills.py](agent/skills.py) |
+| `agent/llm.py` | Shared LLM gateway (headless `claude -p`). | [agent/llm.py](agent/llm.py) |
+| `agent/agent.py` | `MemLambdaAgent`: owns daemon lifecycle and exposes `teach`, `handle_task`, `explain`, `revise`, and `resume_interrupted`. | [agent/README.md](agent/README.md) |
 
----
+### Core Agent Verbs
 
-## Current limitations (honest)
+- **`teach(text)`**: extract structured propositions and commit them to `neodymem`.
+- **`handle_task(task)`**: run the full recall -> skill-reuse or synthesize/repair -> audit -> execute -> record loop, returning a `TaskResult` with recalled context, synthesis attempts, final program, inferred type, execution output, written memory IDs, and episode ID. With `tools=...` and `write_tools=...`, [resume.py](agent/resume.py) checkpoints programs and write steps before execution. Successful programs are promoted by default via [skills.py](agent/skills.py) and can skip synthesis on future tasks if they clear the nomination threshold and pass demotion, prelude-drift, and live-support checks.
+- **`explain(memory_id)`**: walk the `why()` justification graph and render an indented derivation chain (deterministic formatting, no LLM).
+- **`revise(text)`**: detect contradictions against active beliefs and record the resolution. Source rank takes precedence; by default, the newer fact wins a tie. With `clarify=True`, a same-rank conflict becomes a durable pending question.
+- **`resume_interrupted(tools, write_tools=...)`**: discover open episodes after a crash, re-typecheck the checkpointed program, and replay it. Completed writes are served from the verified journal; uncertain writes are retried with their deterministic idempotency key when supported, or reported with a receipt.
 
-- **Host authority.** `--serve-tools` forwards calls over stdio. The Python
-  audit gate rejects selected escape hatches, including inline trusted
-  literals. Neither the checker nor the gate authenticates declaration
-  authors or verifies host implementations. Host code retains its process
-  permissions.
-- **Recovery scope.** The harness tests specific schedules. Real endpoints
-  may lose keys, and the [commit protocol](docs/COMMIT_PROTOCOL.md) leaves
-  daemon fault points and acknowledgement semantics open.
-- **LLM extraction and synthesis.** Schema validation and one extraction
-  retry cannot ensure the model chose the right facts or canonical names.
-  The repair loop has no demonstrated token or latency bound.
-- **Single-process daemon.** One `neodymem` daemon per substrate directory,
-  serving connections behind a process-wide mutex. No clustering or
-  multi-writer replication.
-- **Lexical retrieval.** `recall` uses a deterministic
-  feature-hashing lexical embedder (word uni/bigrams + character trigrams,
-  TF-weighted, L2-normalized, 256 dims) behind a swappable `Embedder`
-  interface. Synonyms with little lexical overlap can be missed.
-- **Conflict detection is shallow.** `revise` resolves same-fluent
-  opposite-truth contradictions and agent-declared mutually-exclusive predicates
-  (e.g. `readOnly` vs `writable`), plus the daemon's hypothetical-commit conflict
-  check. It does not infer arbitrary semantic antonyms on its own.
-- **Local sidecar index.** The agent keeps a small JSON sidecar
-  (`<substrate_dir>.index.json`) mapping memory ids to their source utterance,
-  because the wire `why` projection hashes utterances for privacy. Protect
-  this file alongside the store. Its text can appear in prompts and `explain` headers.
+## `memd`: Workspace CLI
 
----
+`agent/memd.py` turns any directory into a persistent, auditable agent workspace.
+
+### Offline Operations (No LLM Credentials Required)
+
+```bash
+# Scaffold memd.toml (tools plus mutex/functional declarations) and verify binaries
+python3 agent/memd.py -C ~/ws init
+python3 agent/memd.py -C ~/ws doctor
+
+# Teach a structured fact and capture its memory ID
+MEMORY_ID=$(python3 agent/memd.py -C ~/ws teach --fact 'readOnly(stagingDb)' --json \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["added"][0]["memory_id"])')
+
+# Query cited memory, then revise with a contradicting mutex fact (newer fact wins by default)
+python3 agent/memd.py -C ~/ws ask "is the staging database writable"
+python3 agent/memd.py -C ~/ws revise --fact 'writable(stagingDb)'
+
+# Same-rank contradiction with --clarify records a durable pending question (exits 4)
+python3 agent/memd.py -C ~/ws revise --fact 'readOnly(stagingDb)' --clarify || true
+QUESTION_ID=$(python3 agent/memd.py -C ~/ws clarify --json \
+  | python3 -c 'import json,sys; print(json.load(sys.stdin)["pending"][0]["id"])')
+
+# Resolve the pending question (--adopt retracts incumbent; --keep retains it) and inspect receipts
+python3 agent/memd.py -C ~/ws clarify "$QUESTION_ID" --adopt
+python3 agent/memd.py -C ~/ws why "$MEMORY_ID"
+
+# Recover interrupted episodes and inspect prompt provenance
+python3 agent/memd.py -C ~/ws resume
+python3 agent/memd.py -C ~/ws log
+```
+
+### Model-Backed Tasks and Supervision (Requires `claude -p` Auth)
+
+```bash
+python3 agent/memd.py -C ~/ws task "record the deploy in the notes"
+python3 agent/memd.py -C ~/ws standing add "record the heartbeat in the notes" --every 5m
+python3 agent/memd.py -C ~/ws run
+```
+
+`doctor` typechecks the generated tool prelude and warns on weak signatures. `ask` declines to answer when recall finds no justified support. `memd run` stores standing tasks and schedules as beliefs in `neodymem`, recovers interrupted episodes before starting new work, and pauses any task after `pause_after` consecutive failures with a durable reason inspectable via `why` (lift with `standing resume`). Pass `--accel` to accelerate the supervisor clock in demos while keeping daemon timestamps on wall time.
+
+`python3 agent/memd.py -C . demo --show-rejected` runs five self-asserting beats offline: cited recall, static rejection of a raw SQL sink argument, deterministic key reuse after `SIGKILL`, contradiction retraction with receipts, and accelerated supervision absorbing a flaky tool by policy. Add `--live` to run the synthesis beats against a live model.
+
+## Live Three-Act Showcase
+
+`python3 agent/demo.py` runs an end-to-end live-LLM narrative with assertions per act:
+
+- **Act 1 (SQL sink mediation):** rejects a hand-written program passing `String<raw>` directly into a SQL sink, then synthesizes and runs a mediated program using a sanitizer and `template_sql` against mock tools. (See [agent/demo_real.py](agent/demo_real.py) for the offline SQLite version verifying live database rows.)
+- **Act 2 (Memory with receipts):** teaches facts, uses recalled context in a task, closes and restarts the daemon against the same store, verifies post-restart recall, and prints the `why()` derivation chain.
+- **Act 3 (Belief revision):** introduces contradicting information, detects the conflict, retracts the superseded belief with a recorded reason, commits the update, and verifies `holds_now` and `recall`.
+
+## Documentation
+
+- [Claim and Conformance Ledger](docs/CLAIM_LEDGER.md): maps claims and theorems to implemented code, executed tests, and open proof obligations.
+- [Testing Matrix](docs/testing.md): full breakdown of offline and live-LLM suites and standalone commands.
+- [SR-1 Calculus Contract](docs/SR1_CONTRACT.md): implemented single-refinement fragment, operation/failure table, and trust boundary.
+- [λ-RTool README](lambda-rtool/README.md) · [Synthesis Skill Prompt](lambda-rtool/skill.md) · [Full Calculus Specification](lambda-rtool/paper/SPEC.md)
+- [neodymem Wire Protocol](neodymem/PROTOCOL.md) · [neodymem Architecture & Status](neodymem/NEODYMEM.md) · [Joint Design Overview](neodymem/SPEC.md)
+- [Evaluation Strategy](BENCH.md) · [MemoryAgentBench Adapter](agent/mab_adapter/README.md) · [P8 Applicability Pilot](research/p8_applicability/README.md)
+
+## Current Limitations
+
+- **Host authority.** `--serve-tools` forwards calls over stdio. The Python audit gate rejects selected escape hatches (including inline `trusted` literals, `dangerously_assert_sink`, and brand-to-brand coercions), but neither the typechecker nor the gate authenticates declaration authors or sandboxes host tool code.
+- **Recovery scope.** The crash harness tests deterministic kill schedules against a simulated ledger. Real external endpoints may expire or drop idempotency keys, and full daemon fault-matrix, client request-ID, and revision-receipt contracts remain open (see [neodymem/PROTOCOL.md](neodymem/PROTOCOL.md#6-persistence-note) and [docs/CLAIM_LEDGER.md](docs/CLAIM_LEDGER.md)).
+- **LLM extraction and synthesis.** Schema validation and one extraction retry do not guarantee the model selected the right propositions or canonical entity names. The synthesis repair loop has no proven token or latency upper bound.
+- **Single-process daemon.** One `neodymem` daemon per substrate directory serializes mutations behind a process-wide mutex; clustering and multi-writer replication are out of scope.
+- **Lexical retrieval.** `recall` uses a deterministic 256-dimensional feature-hashing lexical embedder (word uni/bigrams + character trigrams, TF-weighted, L2-normalized) behind a swappable `Embedder` interface. Synonyms with low lexical overlap can be missed unless replaced with a dense embedder.
+- **Shallow conflict detection.** `revise` catches same-fluent opposite-truth conflicts, declared mutually exclusive predicates (e.g. `readOnly` vs `writable`), and daemon hypothetical-commit conflicts; it does not infer arbitrary open-world semantic antonyms automatically.
+- **Local sidecar index.** The agent maintains `<substrate_dir>.index.json` mapping memory IDs to source utterances because wire `why` projections hash utterances for privacy. Protect this file alongside the substrate directory.
 
 ## License
 
-Licensing varies by component. [λ-RTool](lambda-rtool/LICENSE) uses
-LGPL-3.0-or-later (see also [COPYING](lambda-rtool/COPYING)).
-[neodymem](neodymem/dune-project) declares MIT. The
-[adapter scorer](agent/mab_adapter/run_offline.py) comes from
-[MemoryAgentBench](https://github.com/HUST-AI-HYZ/MemoryAgentBench)
-(`utils/eval_other_utils.py`). See the [third-party MIT notice](THIRD_PARTY_NOTICES.md)
-for Yuanzhe Hu’s scorer. There is no repository-wide license grant.
+Licensing is declared per component; there is no single repository-wide license file:
+
+- **`lambda-rtool/`**: LGPL-3.0-or-later ([lambda-rtool/LICENSE](lambda-rtool/LICENSE), [lambda-rtool/COPYING](lambda-rtool/COPYING)).
+- **`neodymem/`**: MIT, as declared in [neodymem/dune-project](neodymem/dune-project) and [neodymem/neodymem.opam](neodymem/neodymem.opam) (no separate `neodymem/LICENSE` text file is currently committed).
+- **Third-party scoring code in `agent/mab_adapter/run_offline.py`**: `normalize_answer` and `substring_exact_match_score` are MIT-licensed from [MemoryAgentBench](https://github.com/HUST-AI-HYZ/MemoryAgentBench) (`utils/eval_other_utils.py`); see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+- **`agent/` and `research/`**: no separate open-source license file is currently committed for the Python harness or research scripts; contact the author before redistributing those components.

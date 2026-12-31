@@ -7,10 +7,9 @@ so the ingest side and the query side land in the SAME relation vocabulary:
   parse_question(q)      nested question -> (base_entity, [relation chain])
   canon_relation(text)   morphological normaliser (NOT a phrase whitelist)
 
-Design decision of record (docs/plans/memoryagentbench-run.md): NO
-hand-written relation templates tuned to this benchmark's phrase set; that
-would be a benchmark-specific hack that neither generalises nor reflects how
-memlambda actually ingests. The backbone does the semantic mapping on both
+Design policy: NO hand-written relation templates tuned to this benchmark's
+phrase set; that would be a benchmark-specific hack that neither generalises
+nor reflects how memlambda actually ingests. The backbone does the semantic mapping on both
 ends; the only mechanical shared component is `canon_relation`, a purely
 morphological fold (lowercase, snake_case, drop a leading article / trailing
 "of"). Entities keep their surface form verbatim, because multi-hop chaining

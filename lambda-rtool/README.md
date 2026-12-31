@@ -2,7 +2,7 @@
 
 [![License: LGPL-3.0-or-later](https://img.shields.io/badge/License-LGPL--3.0--or--later-blue.svg)](LICENSE)
 [![OCaml >= 5.0](https://img.shields.io/badge/OCaml-%3E%3D%205.0-orange.svg)](https://ocaml.org)
-[![Version: 0.2.1](https://img.shields.io/badge/version-0.2.1-green.svg)](https://github.com/matchcase/lambda-rtool/releases)
+[![Version: 0.2.1](https://img.shields.io/badge/version-0.2.1-green.svg)](https://github.com/matchcase/memlambda)
 
 λ-RTool is a refinement-typed intermediate representation (IR) for LLM
 [Programmatic Tool Calling](https://platform.claude.com/docs/en/agents-and-tools/tool-use/programmatic-tool-calling).
@@ -42,7 +42,7 @@ call site. A tool that promises a value in that range can still return
 | Range, Enum, Length | Check argument refinements against declared bounds or sets | Check integer ranges, enum membership and string or list lengths |
 | Pattern | Recognise the pattern name and allow a string argument | Validate the string against the named pattern |
 | Brand | Check nominal compatibility, such as `UserId` versus `OrderId` | The host must establish provenance |
-| Taint | Reject a direct flow from `String<raw>` to a declared `SQL[Final]` parameter | The host must supply trustworthy declarations, templates and sanitisers |
+| Taint | Reject a direct flow from `String<raw>` to a declared `SQL[Final]` parameter | The host must supply trustworthy declarations, templates and sanitizers |
 
 ## The Six Kinds
 
@@ -118,7 +118,7 @@ per kind family) plus the two base λ-Tool examples:
 
 | File | Demonstrates |
 |---|---|
-| [`taint_sql.ltool`](examples/taint_sql.ltool) | Taint flow: `String<raw>` → sanitiser → `template_sql` → `String<sink=SQL[Final]>` |
+| [`taint_sql.ltool`](examples/taint_sql.ltool) | Taint flow: `String<raw>` → sanitizer → `template_sql` → `String<sink=SQL[Final]>` |
 | [`brand_userid.ltool`](examples/brand_userid.ltool) | Brand + Pattern: `mint_user : String<pat=UUID> -{Pure}-> String<:UserId>` |
 | [`enum_state.ltool`](examples/enum_state.ltool) | Enum: `if s.state == "OPEN"` narrows the matched branch to a singleton |
 | [`range_pagination.ltool`](examples/range_pagination.ltool) | Range + Length: `Int<1..100>` page caps, `List<len 1..25, T>` fan-out |
@@ -162,7 +162,7 @@ lambda_rtool --json --interactive program.ltool
 # Translate an OpenAPI 3.x spec (JSON form) to λ-RTool tool declarations
 lambda_rtool import-openapi spec.json > tools.ltool
 
-# Audit a program: report sinks, asserter identities, sanitiser routes
+# Audit a program: report sinks, asserter identities, sanitizer routes
 lambda_rtool audit program.ltool
 
 # Bound evaluation steps (useful for termination tests)
@@ -212,8 +212,7 @@ package speaks; any non-Python host can implement it the same way.
 dune runtest
 ```
 
-The [December verification run](../docs/PLAN_PROGRESS.md#offline-release-verification-2026-12-25)
-included 700 λ-RTool tests across 26 suites. Unit tests and QCheck properties
+The test suite includes 700 λ-RTool tests across 26 suites. Unit tests and QCheck properties
 cover selected cases of subtyping, narrowing, evaluation, tool boundaries
 and audit behaviour. The [proof obligations](../docs/CLAIM_LEDGER.md)
 remain open.
@@ -266,14 +265,14 @@ be mixed with real effects. Iteration combinators are kind-aware:
 | `fold`     | must be `Pure`  | accumulator refinement preserved |
 | `traverse` | may be effectful (the only effectful iterator) | `Result<List<...>, E>`; refinement of inner element preserved through `Ok` |
 
-### Sanitisers, Coercions, Templates
+### Sanitizers, Coercions, Templates
 
 ```
 sanitizer name : Input -{Pure}-> Result<Output, ErrEnum>;
 coercion  name : Input -{Pure}-> Output;
 template_sql template fragments               -- assemble a SQL query from typed fragments
 trusted_source name : T from env "VAR";       -- deployer-asserted provenance from an env var
-trusted_source name : T from file "path" via sanitizer;  -- or a file, optionally sanitised
+trusted_source name : T from file "path" via sanitizer;  -- or a file, optionally sanitized
 ```
 
 For a declared `SQL[Final]` parameter, use a host-supplied template with
@@ -293,7 +292,7 @@ lib/
   refine.{ml,mli}        Per-kind lattice (subtyping / meet / join / ex-falso)
   effects.{ml,mli}       Effect lattice and Pure enforcement
   eval.{ml,mli}          Reference interpreter (fuel-based for termination tests)
-  audit.{ml,mli}         `audit` subcommand (sinks, asserters, sanitiser routes)
+  audit.{ml,mli}         `audit` subcommand (sinks, asserters, sanitizer routes)
   openapi.{ml,mli}       OpenAPI / JSON Schema → λ-RTool translator
   context.{ml,mli}       Typing context plumbing
   mock_tools.{ml,mli}    JSON ↔ value bridge (for --mocks and the host protocol)
@@ -309,7 +308,7 @@ test/
   test_refine.ml             Lattice laws (subtyping / meet / join / boundaries)
   test_enum.ml, test_range.ml, test_length.ml, test_pattern.ml,
   test_brand.ml, test_taint.ml                  Per-kind tests
-  test_sanitizer.ml          Sanitiser discipline
+  test_sanitizer.ml          Sanitizer discipline
   test_trusted.ml            Trusted-source startup binding
   test_runtime.ml            Reference interpreter
   test_template.ml           Template combinator and fragment positions
@@ -322,7 +321,7 @@ test/
 bin/
   main.ml                CLI entrypoint
 examples/
-  taint_sql.ltool         Taint kind: raw input → sanitiser → template_sql → sink
+  taint_sql.ltool         Taint kind: raw input → sanitizer → template_sql → sink
   brand_userid.ltool      Brand + Pattern: nominal IDs minted via UUID coercion
   enum_state.ltool        Enum: closed-state-machine narrowing under `if`
   range_pagination.ltool  Range + Length: bounded page sizes and fan-out

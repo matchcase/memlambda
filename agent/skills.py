@@ -1,4 +1,4 @@
-"""Procedural memory: promote well-typed programs to reusable skills (T1.1).
+"""Procedural memory: promote well-typed programs to reusable skills.
 
 A synthesized program is the most expensive artifact the agent produces
 (typechecked, executed, outcome-scored), and without this module it is
@@ -6,7 +6,7 @@ discarded after one use. Promotion turns synthesis into skill acquisition,
 uniquely safe here because the artifact carries a machine-checked type and
 the reuse gate is the typechecker itself.
 
-Design (docs/plans/IMPROVEMENTS.md T1.1, v1 scope):
+Design (v1 scope):
 
 * **Promotion.** After a successful episode, commit a ``procedure(skill)``
   proposition whose recallable utterance is the task text; the program
@@ -39,9 +39,8 @@ Design (docs/plans/IMPROVEMENTS.md T1.1, v1 scope):
   receipt on ``TaskResult.skill_rejected``; never auto-reused.)
 
 v1 reuse is verbatim re-execution (synthesized programs are closed terms);
-the LLM argument-binding step for parameterized reuse, and promotion gated
-on ``assert``-checked success rather than clean execution, are the plan's
-remaining T1.1 work items.
+LLM argument binding for parameterized reuse and assertion-gated promotion
+remain future extensions.
 
 Python 3.9 compatible, standard library only.
 """

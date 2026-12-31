@@ -8,7 +8,7 @@ empirically** by running the built daemon
 over the socket; the JSON is verbatim daemon output, not hand-written.
 
 Wire protocol version at time of capture: **1** (server_min = server_max
-= 1). Server build: OCaml 5.4.1, M10-C dispatcher.
+= 1). Server build: OCaml 5.4.1 (per-connection threaded JSON-RPC dispatcher).
 
 ---
 
@@ -252,10 +252,21 @@ Illustrative request and response:
 {"jsonrpc":"2.0","id":10,"result":{"status":"supported","value":{"kind":"bool","value":true}}}
 ```
 
-Visibility filtering precedes the candidate budget. The budget does not bound
-the total scan work; a negative budget yields `incomplete`, and a non-integer
-is invalid. These responses are not revision certificates for later actions.
-See the [query contract](../docs/COMMIT_PROTOCOL.md#additive-truth-query).
+Visibility filtering precedes the candidate budget, so unrelated hypothetical
+events cannot evict a Real event from a bounded newest-event window. The budget
+bounds admitted visible candidates rather than total scan time; a negative
+budget yields `incomplete`, and a non-integer is invalid. These responses are
+not revision certificates for later actions.
+
+| Status | Interpretation |
+|---|---|
+| `supported` | A latest visible initiation has a value (returned in `value`). |
+| `terminated` | The latest visible event terminates the fluent (not automatically an explicit negative proposition). |
+| `unknown` | No sufficient visible event or value is available. |
+| `unknown_context` | The requested context does not exist. |
+| `demoted_context` | The context is not a live query context. |
+| `inconsistent_context` | The active context is inconsistent under the selected policy. |
+| `incomplete` | The query could not complete within its declared candidate budget. |
 
 ### `neodymem.v1.assume`: fork a hypothetical context
 
@@ -537,7 +548,7 @@ Response:
 ### `neodymem.v1.remember`: utterance ingest (requires AMR sidecar)
 
 NL-utterance ingest that routes through an attached AMR extraction
-sidecar. The sidecar is **not** part of this phase; with no driver
+sidecar. No AMR sidecar is bundled in this repository; with no driver
 attached the call errors. Use `remember_proposition` for structured
 ingest.
 
@@ -640,9 +651,8 @@ the affected handle then rejects reads and writes with `storage_unavailable`
 client-supplied deduplication key. Public successes do not yet include log
 revision receipts, and a lost response may leave the caller without the ID.
 Do not blindly retry an uncertain operation. See the
-[commit contract](../docs/COMMIT_PROTOCOL.md) and
-[current verification](../docs/PLAN_PROGRESS.md) for exact scope and remaining
-retry/migration/fault-matrix work.
+[claim ledger](../docs/CLAIM_LEDGER.md) for verified test scope and remaining
+retry, migration, and fault-matrix obligations.
 
 Mutating calls (`remember_proposition`, `forget`, `retract`, episode
 begin/end) are written through the append-only log and fsynced. After a

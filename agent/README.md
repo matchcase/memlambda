@@ -1,17 +1,46 @@
-# memlambda agent harness
+# memlambda Agent Harness
 
-This directory holds the agent's executable modules and its crash-recovery
-protocol. The short descriptions below point to the authoritative sources:
+This directory holds the Python agent runtime, workspace CLI (`memd`),
+crash-recovery journal, procedural skill reuse, and offline integration tests.
+The runtime uses only the Python standard library.
 
-- **Crash-resumable execution / intent log / journal:** `agent/resume.py` (module
-  docstring describes the `stepIntent` → `stepReached` → external call →
-  `stepOutcome` → `stepClosed` protocol, the idempotency key, and the
-  divergence guard). Its limits are documented in `docs/CLAIM_LEDGER.md` row
-  **C2** (crash/restart and external effects: mocked external ledger only;
-  daemon-only kills, durable acknowledgement semantics, endpoint key
-  retention, and the >=200-per-point matrix remain open).
-- **Episode discovery and the agent loop:** `agent/agent.py`.
-- **Consistency benchmark:** `agent/bench_consistency.py`.
-- **Tests and kill-hook trials:** `agent/test_crash_resume.py`.
+## Quick Offline Demos
 
-See `docs/CLAIM_LEDGER.md` row C2 before relying on these guarantees.
+After running `opam exec -- dune build` from the repository root, run the
+self-checking offline demos directly (no LLM credentials required):
+
+```bash
+python3 agent/demo_memd.py --show-rejected   # five-beat workspace demo (see demo_memd.py)
+python3 agent/demo_real.py                   # live SQLite taint-mediation demo (see demo_real.py)
+```
+
+## Key Entrypoints and Modules
+
+- **Runnable offline demos:** [demo_memd.py](demo_memd.py) (five-beat
+  workspace demonstration) and [demo_real.py](demo_real.py) (live SQLite
+  taint-mediation check).
+- **Agent loop and daemon lifecycle:** [agent.py](agent.py) (`MemLambdaAgent`:
+  `teach`, `handle_task`, `explain`, `revise`, `resume_interrupted`).
+- **Workspace CLI & supervisor:** [memd.py](memd.py) and
+  [supervisor.py](supervisor.py) (standing tasks stored as durable beliefs in
+  `neodymem`, accelerated-clock supervision, failure-streak pause policy).
+- **Crash-resumable execution (intent log & write barrier):**
+  [resume.py](resume.py) implements the `stepIntent` -> `stepReached` ->
+  external call -> `stepOutcome` -> `stepClosed` protocol, deterministic
+  idempotency keys, and replay divergence guards.
+- **Procedural memory / skill reuse:** [skills.py](skills.py) promotes
+  verified programs to skills, re-typechecks them on reuse, and invalidates
+  them when supporting beliefs are retracted.
+- **Synthesis & execution:** [synthesizer.py](synthesizer.py),
+  [executor.py](executor.py), [extractor.py](extractor.py),
+  [neodymem_client.py](neodymem_client.py), and [llm.py](llm.py).
+- **Benchmarks & offline harnesses:**
+  [bench_consistency.py](bench_consistency.py),
+  [bench_competitors.py](bench_competitors.py),
+  [test_crash_resume.py](test_crash_resume.py),
+  [test_offline_integration.py](test_offline_integration.py), and
+  [mab_adapter/README.md](mab_adapter/README.md).
+
+See [docs/CLAIM_LEDGER.md](../docs/CLAIM_LEDGER.md) for the verified test
+scope and open proof obligations before relying on crash-recovery or safety
+guarantees.

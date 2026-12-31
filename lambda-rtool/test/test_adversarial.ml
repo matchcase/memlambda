@@ -1,4 +1,4 @@
-(* Adversarial soundness tests - Round 9: Deep type system interactions.
+(* Adversarial soundness tests: deep type system interactions.
 
    Each adversarial program below carries an explicit expected verdict:
    [Accept] (the program is well-typed and must type-check) or [Reject] (the
@@ -83,8 +83,8 @@ let escape_cases = [
      {val: Result<Int, _>}, not Result itself. So the top-level check passes.
      We have a record containing a Result that was never matched! *)
 
-  (* Already tested in round 1 - Attack 2. It type-checked as a record. *)
-  (* Let me verify we can EXTRACT the unhandled Result: *)
+  (* Type-checks as a record containing a Result field. Verify that
+     extracting the unhandled Result at top level is rejected: *)
   reject "Escape3: Extract Result from record, never match it"
     {|let wrap = fn x: b => {val = x} in
       (wrap (Ok 1)).val|};

@@ -241,7 +241,7 @@ let would_conflict_on_commit ~atms (c : Context.t) : conflict list =
             | parent_aid :: _ ->
                 conflicts := {
                   with_belief         = bid;
-                  over_fluent         = None;   (* M8: not yet wired through Ec *)
+                  over_fluent         = None;   (* fluent-level attribution is not populated here *)
                   competing_assumption = child_aid;
                   parent_assumption   = parent_aid;
                 } :: !conflicts
@@ -252,20 +252,17 @@ let would_conflict_on_commit ~atms (c : Context.t) : conflict list =
   ) atms.belief_label;
   List.rev !conflicts
 
-(* §15.3 [commit].  M8 ships the [Retract|Fail|Defer] arm with:
-   - confidence-floor re-validation against would_be_source (step 2),
-   - conflict retraction via Atms.retract_assumption (step 3),
-   - source-tag rewrite from Hypothetical to original_source (step 4),
-   - focus promotion: copy added aids into parent's focus (step 6),
-   - child-world demotion (step 6 cont.).
-   Per-conflict and cumulative consequent fan-out caps are checked
-   pre-flight (step 3 pre-flight).  Step 5 (parent-cap check) is a
-   no-op until the M2 belief-count tracker is wired.
+(* [commit] implements the [Retract|Fail|Defer] arms with:
+   - confidence-floor re-validation against [would_be_source] (step 2),
+   - pre-flight per-conflict and cumulative consequent fan-out cap checks,
+   - conflict retraction via [Atms.retract_assumption] (step 3),
+   - source-tag rewrite from [Hypothetical] to [original_source] (step 4),
+   - focus promotion into the parent context and child-world demotion (step 6).
 
-   The atomic envelope (§7.1) is structurally honored: failures abort
-   before touching engine state.  Mid-loop failures inside the retract
-   step would require Atms.atomic to roll back; M8 emits a TODO audit
-   kind for that and returns the failure outcome. *)
+   Pre-flight validation failures abort before mutating engine state.
+   If a competing retraction is deferred mid-loop during step 3, commit
+   short-circuits and returns [Failed { detail = CFD_deferred_retract_in_flight; ... }]
+   without rolling back earlier retractions in the same call. *)
 
 (* would_be_source per §15.3 step 1. *)
 let would_be_source_of (a : Atms.assumption) : Atms_types.assumption_source =

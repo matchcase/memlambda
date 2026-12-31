@@ -14,7 +14,7 @@
    progress claim.
 
    I-SKL-6 is the substrate-side backstop for T11 (preservation +
-   progress, LAMBDA_RTOOL.md §6.7).  A regression where the reducer
+   progress, lambda-rtool/paper/SPEC.md §6.7).  A regression where the reducer
    gets stuck mid-reduction surfaces here as the panic-envelope
    firing on what should have been a clean Err.
 

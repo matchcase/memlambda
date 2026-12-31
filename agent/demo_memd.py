@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""memd demo: the scripted five-beat demonstration (AGENT.md A7).
+"""memd demo: the scripted five-beat demonstration.
 
 Deterministic and LLM-free by default: program TEXT is canned, but
 everything that matters is live; the real λ-RTool typechecker accepts and
@@ -10,7 +10,7 @@ the beats that synthesize at all (2 and 5); beats 1 and 4 are memory
 verbs with no synthesis step, and beat 3 replays a FIXED program on
 purpose; the crash/resume story must not vary with LLM output.
 
-The beats, each mapped to a paper claim (docs/plans/PAPER.md):
+The five demonstration beats:
 
   1. teach / ask / why; answers come from memory, with receipts     (C3)
   2. the hostile input runs SAFELY through the taint discipline; the

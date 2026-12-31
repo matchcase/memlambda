@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T0.2 long-running consistency benchmark (scripted extraction mode).
+"""Long-running consistency benchmark (scripted extraction mode).
 
 The thesis metric: an agent that runs for a long time accumulates beliefs
 that get contradicted; what reaches its decisions afterwards? This harness
@@ -43,8 +43,8 @@ Metrics per condition:
                  curve over store growth. This is recall QUALITY, a
                  different axis from contamination (truth of what is
                  assembled): memlambda's v1 recall may assemble
-                 irrelevant-but-true facts (low precision; the T2.2
-                 justification-aware ranker's motivation) yet never
+                 irrelevant-but-true facts (low precision, motivating a
+                 justification-aware ranker) yet never
                  assembles a superseded one; rag assembles on-topic
                  snippets of which a growing share is stale.
 
@@ -255,7 +255,7 @@ class Extraction:
 
 
 # ----------------------------------------------------------------------
-# T0.2a seed store: distractor memories committed BEFORE the workload
+# Seed store: distractor memories committed BEFORE the workload
 # ----------------------------------------------------------------------
 
 DISTRACTOR_PREDS = ["locatedIn", "runsImage", "backedUpTo", "pagedBy",
@@ -615,7 +615,7 @@ def main():
                     help="SIGKILL + reattach the memlambda substrate this "
                          "many times, evenly spaced through the run")
     ap.add_argument("--seed-store", type=int, default=0, metavar="N",
-                    help="T0.2a: commit N distractor memories to every "
+                    help="commit N distractor memories to every "
                          "condition before the workload runs")
     ap.add_argument("--extraction", default="scripted",
                     choices=["scripted", "llm", "replay"],
@@ -652,7 +652,7 @@ def main():
 
     seeds = build_seed_store(args.seed_store, args.seed)
     if seeds:
-        print("seed store: %d distractor memories per condition (T0.2a)"
+        print("seed store: %d distractor memories per condition"
               % len(seeds))
 
     report = {"events": len(events), "assertions": n_assert,
@@ -706,9 +706,10 @@ def main():
     # degradation; reporting it is the run's purpose, not a failure.
     ml = report["conditions"]["memlambda"]
     if args.extraction != "scripted":
-        print("extraction mode %s: memlambda wrong=%d contaminated=%d "
-              "(measured, not asserted)"
-              % (args.extraction, ml["wrong"], ml["contaminated_queries"]))
+        print("extraction mode %s: memlambda correct=%d/%d unknown=%d "
+              "wrong=%d contaminated=%d (measured, not asserted)"
+              % (args.extraction, ml["correct"], ml["queries"],
+                 ml["unknown"], ml["wrong"], ml["contaminated_queries"]))
         return 0
     if ml["contaminated_queries"] != 0:
         print("FAIL: memlambda produced contaminated decision inputs")
@@ -716,7 +717,9 @@ def main():
     if ml["wrong"] != 0:
         print("FAIL: memlambda answered against the oracle")
         return 1
-    print("OK: memlambda: 0 contaminated inputs, 0 wrong answers")
+    print("OK: memlambda: %d/%d correct, %d unknown, 0 wrong answers, "
+          "0 contaminated inputs"
+          % (ml["correct"], ml["queries"], ml["unknown"]))
     return 0
 
 

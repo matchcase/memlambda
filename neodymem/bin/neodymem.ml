@@ -1,7 +1,5 @@
-(* §16.3: neodymem CLI.
-   M0: `init`, `daemon` (no-op RPC).
-   M2: `inspect` (classify an entity), `extend-tbox` (register
-       extension concepts under the v1 top ontology). *)
+(* neodymem CLI: substrate initialization, daemon lifecycle, local
+   inspection/classification, and JSON-RPC client subcommands. *)
 
 open Cmdliner
 
@@ -57,21 +55,18 @@ let init_cmd =
   let info = Cmd.info "init" ~doc:"Create a fresh neodymem substrate directory." in
   Cmd.v info Term.(ret (const run $ dir))
 
-(* §16.2: JSON-RPC 2.0 daemon.  M10-C: per-connection serial dispatch
-   through [Neodymem_api.Wire.dispatch] over a single shared [Api.t].  Pipelining
+(* JSON-RPC 2.0 daemon: per-connection serial dispatch through
+   [Neodymem_api.Wire.dispatch] over a single shared [Api.t]. Pipelining
    is supported within a connection (request submission order is
-   preserved); inter-connection concurrency lives behind an [Api]
-   mutex so the substrate's non-thread-safe state stays consistent.
+   preserved); inter-connection concurrency is serialized behind an
+   [Api] mutex so the substrate's mutable state stays consistent.
 
-   Max-message-bytes (default 16 MiB per §16.2): each newline-delimited
-   frame is read with a bounded buffer; a frame exceeding the cap is
-   answered with [Wire_message_too_large] and the connection is
-   dropped.
+   Max-message-bytes (default 16 MiB): each newline-delimited frame is
+   read with a bounded buffer; a frame exceeding the cap is answered
+   with [Wire_message_too_large] and the connection is dropped.
 
-   Slow-client back-pressure (M10-C-minimal): writes are flushed
-   per-response; SIGPIPE is ignored so a disappearing client doesn't
-   crash the daemon.  The §16.2 ring-buffer-with-block-window scheme
-   lands in M10-C.2 once the io path moves to non-blocking sockets. *)
+   Slow-client handling flushes per response with SIGPIPE ignored,
+   paired with [--max-connections] and [--idle-timeout-s]. *)
 
 let api_mutex = Mutex.create ()
 
@@ -267,7 +262,7 @@ let daemon_cmd =
                           $ tracing_sample_pct $ tracing_otlp_endpoint
                           $ max_connections $ idle_timeout_s)
 
-(* §20.3 M2 runnable: `inspect <entity_id>` prints classified concepts. *)
+(* Local inspection command: `inspect <entity_id>` prints classified concepts. *)
 let inspect_cmd =
   let dir =
     let doc = "Substrate directory." in
@@ -774,8 +769,7 @@ let end_episode_cmd =
   let info = Cmd.info "end-episode" ~doc:"Close an open episode." in
   Cmd.v info Term.(const run $ socket_arg $ eid_arg $ outcome_arg)
 
-(* §16.3: hypothetical/why CLI commands.  These build on the
-   M10-A.3a wire dispatcher entries. *)
+(* Hypothetical-context and explanation CLI commands over JSON-RPC. *)
 
 let assume_cmd =
   let pattern_arg =
@@ -1075,7 +1069,7 @@ let expand_conflicts_cmd =
 
 let main_cmd =
   let info = Cmd.info "neodymem"
-    ~version:"0.1.0-m10"
+    ~version:"0.1.0"
     ~doc:"Neuro-symbolic memory substrate."
   in
   Cmd.group info

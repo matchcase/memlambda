@@ -251,7 +251,7 @@ let test_literal_in_enum_outside_range_rejected () =
     |}
     ()
 
-(* === Lambda-parameter contravariance (regression for P0 in v4 review) === *)
+(* === Lambda-parameter contravariance === *)
 
 (* The fold callback's lambda parameter has a refined type [Int<1..5>], but
    the elements of the list contain values outside that range. Without

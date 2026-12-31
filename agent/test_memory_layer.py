@@ -36,7 +36,7 @@ from neodymem_client import (
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BIN = os.path.join(REPO_ROOT, "_build", "default", "neodymem", "bin", "neodymem.exe")
 
-# The real sentence from the task spec for the extractor round-trip.
+# Sample sentence exercised by the extractor round-trip.
 ROUND_TRIP_SENTENCE = (
     "The staging database is read-only since June; "
     "Alice owns the deploy pipeline"

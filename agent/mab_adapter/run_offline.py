@@ -7,7 +7,7 @@ each question via the backbone, resolve the chain over the live belief set,
 and score with THEIR scorer (normalize_answer/substring_exact_match_score,
 copied verbatim below so the offline number matches the in-harness number).
 
-This is the smoke/diagnostic path (run-plan step 3): it reports end-to-end
+This is the standalone smoke and diagnostic path: it reports end-to-end
 accuracy AND extraction coverage / question-parse coverage, so a weak cell is
 attributable to extraction vs supersession vs chain resolution. The in-harness
 handler (handler.py) is the defensible-scoring path; this driver is for speed.

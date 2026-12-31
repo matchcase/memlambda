@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Supervisor + standing tasks (AGENT.md A3/A5/A6), LLM-free.
+"""Supervisor + standing tasks integration test, LLM-free.
 
 Scenario, driven through memd.main() in-process:
 

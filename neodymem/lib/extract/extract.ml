@@ -354,20 +354,17 @@ let extract_from_amr_node
     }
   end
 
-(* §10.1 [extract]: AMRBART-sidecar-driven entry point.
+(* [extract_via_sidecar]: AMR-sidecar-driven entry point.
 
-   The caller supplies a live [Amr_driver.t] handle; the daemon
-   supervises one such handle for the lifetime of the substrate (M11
-   wires this).  Each call sends one [parse] request, awaits one
-   response, and feeds the parsed [amr_node] + reported confidence
-   into [extract_from_amr_node] under the same routing / sanitizer
-   discipline used by the in-process tests.
+   The caller supplies a live [Amr_driver.t] handle. Each call sends one
+   [parse] request, awaits one response, and feeds the parsed [amr_node]
+   plus reported confidence into [extract_from_amr_node] under the same
+   routing and sanitizer discipline used by in-process tests.
 
-   [llm_score] is None at this layer; the §10.3 LLM fallback is
-   driven by a separate Anthropic Messages API client (M9 follow-on,
-   pending API-key wiring per the user's M9 plan).  When that lands,
-   the call site routes parser_confidence < 0.6 results through the
-   LLM and threads the resulting score in. *)
+   [llm_score] is None at this layer: no external LLM fallback is wired
+   into this OCaml module. In the memlambda harness, natural-language
+   extraction runs in the Python agent layer and commits structured
+   propositions via [remember_proposition]. *)
 let extract_via_sidecar
     ~(driver : Amr_driver.t)
     ~(input : input)

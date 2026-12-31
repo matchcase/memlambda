@@ -1,21 +1,20 @@
-(* §16.2: daemon-side connection handler.
+(* Daemon-side connection handler.
 
-   M10-C ships the synchronous-blocking serial dispatcher: per
-   connection, read a newline-delimited JSON-RPC frame (bounded by
-   [cap]), parse, dispatch through [Wire.dispatch] (under [api_mutex]
-   so concurrent connections don't trample shared state), write the
-   response, repeat until EOF / error / oversize frame.
+   Synchronous per-connection serial dispatcher: for each connection,
+   read a newline-delimited JSON-RPC frame (bounded by [cap]), parse,
+   dispatch through [Wire.dispatch] (under [api_mutex] so concurrent
+   connections do not trample shared state), write the response, and
+   repeat until EOF, error, or oversize frame.
 
    Pipelining (multiple requests on one connection before reading any
    response) works because the daemon serves them in submission order
    from a single read loop; the client reads responses in the order
-   they were issued.  Inter-connection concurrency is enabled by the
+   they were issued. Inter-connection concurrency is enabled by the
    shared [api_mutex]; substrate state stays consistent.
 
-   Slow-client back-pressure (§16.2's ring-buffer + 5 s block window)
-   lands in M10-C.2 once the io path moves to non-blocking sockets;
-   M10-C relies on SIGPIPE-ignored + flush-per-response so a slow but
-   responsive client can keep up. *)
+   Slow-client handling currently relies on SIGPIPE-ignored plus
+   flush-per-response on blocking sockets (paired with the daemon's
+   per-connection idle timeout and max-connections cap). *)
 
 (* Reads up to and including '\n', or until EOF.  When the cap is
    exceeded, keep reading (without buffering) so we report the

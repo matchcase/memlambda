@@ -62,11 +62,13 @@ let to_iso t =
     tm.Unix.tm_hour tm.Unix.tm_min tm.Unix.tm_sec
     ((Int64.to_int (Int64.rem t.ns 1_000_000_000L)) / 1_000_000)
 
-let of_iso _s : t option = None  (* TODO: parse ISO 8601 *)
+(* ISO-8601 parsing is not implemented; wire timestamps use explicit
+   {ns, seq} records. *)
+let of_iso _s : t option = None
 
 type interval = { lo : t; hi : t } [@@deriving bin_io, sexp]
 let interval lo hi = { lo; hi }
 
-(* §17.5 / I-TIME-2: test-only mint extracted to [Time_testing] in
-   neodymem.core_testing (M11.7 slice 2).  Production builds no longer
-   carry the test-only Hashtbl or [Test_collision] exception. *)
+(* I-TIME-2: test-only minting lives in [Time_testing] under
+   neodymem.core_testing. Production builds do not carry the test-only
+   Hashtbl or [Test_collision] exception. *)

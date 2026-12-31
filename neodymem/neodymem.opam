@@ -2,13 +2,13 @@
 opam-version: "2.0"
 synopsis: "Neuro-symbolic memory substrate for agentic systems"
 description:
-  "neodymem is a single-process OCaml library + daemon implementing the engineering spec in NEODYMEM.md: ATMS focused worlds, Event Calculus, DL classifier, brand-distinct hypothetical contexts, λ-RTool integration. M0 milestone: skeleton + core types + store with LMDB env + writer queue + bin/neodymem with init and daemon subcommands."
+  "neodymem is a single-process OCaml library and JSON-RPC daemon implementing a persistent neuro-symbolic memory substrate: ATMS focused worlds, Event Calculus timelines, DL classification, brand-distinct hypothetical contexts, and λ-RTool skill integration. See NEODYMEM.md and PROTOCOL.md."
 maintainer: ["neodymem authors"]
 authors: ["neodymem authors"]
 license: "MIT"
-homepage: "https://github.com/matchcase/neodymem"
-doc: "https://github.com/matchcase/neodymem"
-bug-reports: "https://github.com/matchcase/neodymem/issues"
+homepage: "https://github.com/matchcase/memlambda"
+doc: "https://github.com/matchcase/memlambda"
+bug-reports: "https://github.com/matchcase/memlambda/issues"
 depends: [
   "ocaml" {>= "5.2.0"}
   "dune" {>= "3.0" & >= "3.0"}
@@ -40,4 +40,4 @@ build: [
     "@doc" {with-doc}
   ]
 ]
-dev-repo: "git+https://github.com/matchcase/neodymem.git"
+dev-repo: "git+https://github.com/matchcase/memlambda.git"

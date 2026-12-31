@@ -1,4 +1,4 @@
-"""Supervisor: the always-on half of memd (docs/plans/AGENT.md A3 + A5).
+"""Supervisor: the always-on half of memd.
 
 Standing tasks are BELIEFS, not supervisor state. ``StandingStore.add``
 commits a ``standingTask`` proposition whose recallable utterance carries
@@ -10,7 +10,7 @@ with the reschedule reason. The supervisor process holds only
 reconstructible runtime state: on start it recovers interrupted episodes
 (``resume_interrupted``) and rebuilds the task table from memory.
 
-Failure policy (AGENT.md §2): after ``pause_after`` consecutive failures a
+Failure policy: after ``pause_after`` consecutive failures a
 task is PAUSED by committing a ``standingPaused`` proposition whose
 utterance is the reason. A paused task stops running but stays listed;
 ``standing resume`` retracts the pause (the receipt survives in ``why``).
@@ -18,7 +18,7 @@ Nothing is silently dropped; every give-up is an episode outcome plus a
 durable pause record, and an exception out of ``handle_task`` (LLM driver
 down, daemon hiccup) is a recorded failure, never a dead loop.
 
-Clock design (AGENT.md A3): triggers consult a ``Clock``; demo/test
+Clock design: triggers consult a ``Clock``; demo/test
 acceleration speeds up ONLY the supervisor's clock; daemon commits keep
 real timestamps and real append order. Next-due values are absolute times
 computed via the Clock, so accelerated and real frames interoperate (an
@@ -27,7 +27,7 @@ accelerated clock starts at the real epoch and advances faster).
 One supervisor per workspace: a heartbeat lease file
 (``<substrate>.lease``) names the owning pid each tick and is removed on
 clean shutdown, which is how ``memd doctor`` tells a live supervisor's
-open episodes from orphans (A6).
+open episodes from orphans.
 
 Python 3.9 compatible, standard library only.
 """

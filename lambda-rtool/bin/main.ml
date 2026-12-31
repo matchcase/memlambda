@@ -1,4 +1,4 @@
-(** CLI for λ-Tool *)
+(** CLI for λ-RTool *)
 
 open Lambda_rtool
 
@@ -209,7 +209,7 @@ let read_stdin () =
   Buffer.contents buf
 
 (* === [import-openapi] subcommand (SPEC §7.2) ===
-   [lambda-tool import-openapi spec.json] mechanically translates a
+   [lambda_rtool import-openapi spec.json] mechanically translates a
    JSON-form OpenAPI document into λ-RTool tool declarations. Emits
    warnings and sink stubs to stderr so they don't pollute the output
    stream when the deployer pipes the source into a file. *)
@@ -217,7 +217,7 @@ let read_stdin () =
 let import_openapi_main args =
   match args with
   | [] ->
-    prerr_endline "Usage: lambda-tool import-openapi <spec.json>";
+    prerr_endline "Usage: lambda_rtool import-openapi <spec.json>";
     exit 2
   | filename :: _ ->
     let json =
@@ -248,7 +248,7 @@ let import_openapi_main args =
                         review before deployment.\n" nw ns
 
 (* === [audit] / [audit-coercions] subcommands (SPEC §5.4 condition 6) ===
-   [lambda-tool audit FILE] enumerates the trust-boundary frontier:
+   [lambda_rtool audit FILE] enumerates the trust-boundary frontier:
    sanitizer/coercion/trusted_source declarations, [trusted "..."]
    literals, SQL fragment intro forms, [template_sql] combinators,
    [dangerously_assert_sink] sites, and user [let]/[fn] binders whose
@@ -344,8 +344,8 @@ let audit_main ~coercions_only args =
   match positional with
   | [] ->
     prerr_endline (if coercions_only
-                   then "Usage: lambda-tool audit-coercions [--json] <file.lt>"
-                   else "Usage: lambda-tool audit [--json] [--require-attestation] <file.lt>");
+                   then "Usage: lambda_rtool audit-coercions [--json] <file.ltool>"
+                   else "Usage: lambda_rtool audit [--json] [--require-attestation] <file.ltool>");
     exit 2
   | filename :: _ ->
     let source, prog = audit_load_program filename in

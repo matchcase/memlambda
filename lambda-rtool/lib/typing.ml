@@ -680,11 +680,9 @@ let range_refinement_of_singleton k : Refine.range_refinement =
    canonical bottom range; literals near [min_int] are pathological but
    we'd rather fail closed than produce a soundness break.
 
-   Round-12 P0 (FIXED): the upper bound of [x > k] / [x ≥ k] previously
-   read [NegInf], which made the whole range bottom (admits any
-   refinement). It must be [PosInf]. The P0 was masked by tests that
-   only checked [x > k => Int<k+1..>] subtype acceptance, which is
-   vacuously true when the inferred refinement is bottom. *)
+   Invariant: [x > k] and [x >= k] are lower-bounded intervals extending
+   to [PosInf] (not [NegInf], which would collapse to the uninhabited
+   bottom range and vacuously satisfy any expected refinement). *)
 let range_lt k : Refine.range_refinement =
   if k = min_int then { lo = Bounded 1; hi = Bounded 0 }  (* canonical bot *)
   else { lo = NegInf; hi = Bounded (k - 1) }
@@ -785,7 +783,7 @@ let narrow_length_cmp (phi : Refine.t) (op : cmp_op) (k : int)
    base for narrowing dispatch. Per SPEC §4.5.5 line 493, narrowing on a
    linear [x] is non-consuming; the predicate uses [x] as a static
    reference, not as a value-consuming operation. So a linear [Int]
-   binder must still be narrowable. (Round-12 P1-2 fix.) *)
+   binder must still be narrowable. *)
 let rec base_of_ty_for_narrow = function
   | TRefined (b, _) -> base_of_ty_for_narrow b
   | TLinear t -> base_of_ty_for_narrow t
@@ -2667,15 +2665,15 @@ let check_program
         let rev_violation =
           (* Trim before length-check: a whitespace-only reviewer
              defeats the audit purpose just as completely as the empty
-             string. (Round-10 P2-H.) *)
+             string. *)
           if String.length (String.trim site.a_rev) = 0 then
             [StrictModeReviewerEmpty { loc = site.a_loc }]
           else []
         in
         (* Emit [rev; just] per site so that the post-reverse below
-           lands on [just; rev] in source order; matching the textual
+           lands on [just; rev] in source order, matching the textual
            argument order at the call site (justification appears
-           before reviewer). (Round-11 P2-1.) *)
+           before reviewer). *)
         rev_violation @ just_violation)
         sites
       in
@@ -2710,10 +2708,8 @@ let check_program
                walker; folding-left over it and prepending into each
                group's list re-reverses, so [group_sites] is in
                source order. The first source-order site is therefore
-               [List.hd group_sites]: point the deployer at the
-               earliest occurrence so they can clean up forward.
-               (Round-10 P1: the prior implementation used
-               [List.nth … (length-1)] which selected the LAST site.) *)
+               [List.hd group_sites], pointing the deployer at the
+               earliest occurrence so they can clean up forward. *)
             let first_site = List.hd group_sites in
             [StrictModeAssertPositionCountExceeded {
                loc = first_site.a_loc;
@@ -2725,7 +2721,7 @@ let check_program
       in
       (* [sites] from the walker is reverse-source-order; reverse it
          here so per-site violations (justification / reviewer) report
-         in source order rather than reverse. (Round-10 P2-B.) *)
+         in source order rather than reverse. *)
       let per_site_violations_sorted = List.rev per_site_violations in
       let violations =
         per_site_violations_sorted @ total_violation

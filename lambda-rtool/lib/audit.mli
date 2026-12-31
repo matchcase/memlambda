@@ -1,6 +1,6 @@
 (** Audit subcommand (SPEC §5.4 condition 6, §4.2.5, §4.2.6, §4.2.7).
 
-    [lambda-tool audit FILE] enumerates the trust-boundary frontier of a
+    [lambda_rtool audit FILE] enumerates the trust-boundary frontier of a
     program: every declaration and term whose review is part of the
     deployment-discipline corollary (T13). The closed family of
     sink-introducing keywords ([sanitizer], [coercion], [template_S],
@@ -9,7 +9,7 @@
     user [let]/[fn] binders whose parameter type carries [<sink=S[P]>])
     so the deployer review can run against a single audit table.
 
-    [lambda-tool audit-coercions FILE] is the [coercion]-only restriction
+    [lambda_rtool audit-coercions FILE] is the [coercion]-only restriction
     (SPEC §4.2.5) and adds a flag for Brand→Brand re-labelings. *)
 
 (** Categories of audit-listed sites. *)

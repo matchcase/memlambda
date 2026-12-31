@@ -6,8 +6,8 @@ description:
   "λ-RTool: a closed-grammar refinement type system on top of λ-Tool. Adds Enum, Range, Length, Pattern, Brand, and Taint kinds with provably-decidable subtyping, narrowing, and combinator propagation; ships an OpenAPI/JSON-Schema translator and an audit subcommand. Designed as a synthesis target for LLM tool calling."
 authors: ["Sarthak Shah"]
 license: "LGPL-3.0-or-later"
-homepage: "https://github.com/matchcase/lambda-rtool"
-bug-reports: "https://github.com/matchcase/lambda-rtool/issues"
+homepage: "https://github.com/matchcase/memlambda"
+bug-reports: "https://github.com/matchcase/memlambda/issues"
 depends: [
   "ocaml" {>= "5.0"}
   "dune" {>= "3.0"}
@@ -33,4 +33,4 @@ build: [
     "@doc" {with-doc}
   ]
 ]
-dev-repo: "git+https://github.com/matchcase/lambda-rtool.git"
+dev-repo: "git+https://github.com/matchcase/memlambda.git"

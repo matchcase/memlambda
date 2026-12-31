@@ -241,8 +241,8 @@ let test_assert_sink_argv () =
        already-sink-tagged String to a different position via the hatch
        (e.g., re-asserting a Final value as Fragment for further
        composition). The Audit effect captures the assertion for review;
-       the type system doesn't forbid the structural downgrade. Round-9
-       P2 regression: lock in this design choice. === *)
+       the type system does not forbid the structural downgrade;
+       lock in this design choice. === *)
 let test_assert_sink_can_downgrade_final_to_fragment () =
   should_typecheck_with_audit_eff {|
     let final_v = template_sql
@@ -256,8 +256,8 @@ let test_assert_sink_can_downgrade_final_to_fragment () =
   |} ()
 
 (* === Effect meet-with-Audit:
-       round-3's P0 was meet_types using union instead of inter on
-       arrow effects. Verify Audit on both branches of an If meets to
+       arrow-effect meet must use intersection rather than union.
+       Verify Audit on both branches of an If meets to
        Audit (not lost / not over-included). The if-of-arrows scenario
        hands the meeting arrow to a Pure-typed param, which must be
        rejected (the Audit effect must survive the meet). === *)
@@ -511,10 +511,8 @@ let test_strict_per_position_count_3_rejects () =
     "StrictModeAssertPositionCountExceeded (3 > 2 at SQL[Fragment(Literal)])"
     (chain_n 3) ()
 
-(* Round-10 P1 regression: per-position diagnostic must point to the
-   FIRST source-order site so the deployer can clean up forward.
-   The previous implementation incorrectly used [List.nth (length-1)]
-   which selected the last source-order site. *)
+(* Per-position diagnostic must point to the FIRST source-order site so
+   the deployer can clean up forward rather than pointing at the last site. *)
 let test_strict_per_position_loc_is_first_site () =
   match parse_and_check_strict (chain_n 3) with
   | Error (`Type errs) ->
@@ -560,7 +558,7 @@ let test_strict_per_position_loc_is_first_site_multiline () =
      | _ -> Alcotest.fail "Expected exactly one position-count error")
   | _ -> Alcotest.fail "Expected strict-mode failure"
 
-(* === Deployer-config knob (SPEC §4.2.6 thresholds, deferred from #34) ===
+(* === Deployer-config knob (SPEC §4.2.6 thresholds) ===
    The deployer can widen [K_total] / [K_per_position] up to the SPEC's
    hard caps (20 and 5). Lower values are also allowed (tighter than
    the default). Values above the hard caps are rejected at startup. *)
@@ -631,11 +629,9 @@ let test_threshold_default_unchanged () =
       | _ -> false) errs -> ()
   | _ -> Alcotest.fail "default K_total = 5 should still reject 6 calls"
 
-(* Review-pass P1: [0] is a meaningful threshold meaning "forbid all
-   dangerously_assert_sink calls". Earlier the CLI sentinel was [0 =
-   default], which conflated this case with "flag not provided". We
-   verify [k_total = 0] is honoured at the library boundary (the CLI
-   sentinel is now [-1]). *)
+(* Zero is a meaningful threshold meaning "forbid all
+   dangerously_assert_sink calls" (distinct from the CLI unset sentinel
+   [-1]). Verify [k_total = 0] is honoured at the library boundary. *)
 let test_threshold_zero_forbids_any_assert () =
   (* Any single dangerously_assert_sink call should fail with k_total = 0. *)
   let src = nth_assert_distinct_positions 0 in
@@ -646,7 +642,7 @@ let test_threshold_zero_forbids_any_assert () =
       | _ -> false) errs -> ()
   | _ -> Alcotest.fail "k_total = 0 should reject any assert site"
 
-(* Review-pass P1: negative threshold is rejected at startup. *)
+(* Negative thresholds must be rejected at startup. *)
 let test_threshold_negative_rejected () =
   let raised =
     try
@@ -660,10 +656,9 @@ let test_threshold_negative_rejected () =
   in
   Alcotest.(check bool) "negative k_total raises" true raised
 
-(* Round-11 P2-1 regression: when a single site has BOTH a justification
-   format violation AND an empty reviewer, the diagnostic order should
-   place the justification violation before the reviewer violation
-   (matching the textual order of the call-site arguments). *)
+(* When a single site has BOTH a justification format violation AND an
+   empty reviewer, report the justification violation before the
+   reviewer violation (matching the textual order of call-site arguments). *)
 let test_strict_per_site_order_just_before_rev () =
   match parse_and_check_strict {|
     dangerously_assert_sink("x",
@@ -683,8 +678,8 @@ let test_strict_per_site_order_just_before_rev () =
             (String.concat " | " names)))
   | _ -> Alcotest.fail "Expected strict-mode failure"
 
-(* Round-10 P2-H regression: a whitespace-only reviewer should be
-   treated as empty (defeats audit purpose). *)
+(* A whitespace-only reviewer must be treated as empty so it cannot
+   bypass audit tracking. *)
 let test_strict_rejects_whitespace_only_reviewer () =
   should_fail_strict_with is_strict_reviewer_empty
     "StrictModeReviewerEmpty (whitespace-only)"

@@ -14,7 +14,7 @@ REAL store (recency supersession keyed on (subject, relation)). The first query
 finalises: it flushes the buffer and snapshots the live belief set once, then
 every query resolves its parsed relation chain over that snapshot.
 
-Wiring (overlay, not vendored: the benchmark stays in scratchpad). In their
+Wiring (overlay, not vendored: clone MemoryAgentBench externally). In their
 AgentWrapper, add:
 
     from mab_adapter.handler import MemlambdaAgent

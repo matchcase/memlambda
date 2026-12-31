@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """memd: a long-running workspace custodian you can audit afterwards.
 
-The demonstration agent from docs/plans/AGENT.md (packaging A1 + A2): every
-action is a typechecked λ-RTool program, every belief has a ``why``, tasks
-survive process death (intent-log crash resume), and successful programs
+The workspace demonstration agent: every action is a typechecked λ-RTool
+program, every belief has a ``why``, tasks survive process death (intent-log crash resume), and successful programs
 become reusable skills. This module is the CLI; the machinery lives in
 agent.py / resume.py / skills.py.
 
@@ -206,7 +205,7 @@ def validate_prelude(prelude):
 
 
 def lint_prelude(decls):
-    """The AGENT.md lint catalog, v1 subset. Returns a list of warnings."""
+    """Lint tool declarations for weak signatures. Returns a list of warnings."""
     warnings = []
     for name, d in decls.items():
         if not re.search(r"-\{[^}]*\}->", d["type"]):

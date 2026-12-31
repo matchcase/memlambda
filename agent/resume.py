@@ -1,8 +1,7 @@
 """Crash-resumable execution for the memlambda agent (intent log + barrier).
 
 The agent must survive its own death mid-task without duplicating external
-writes or silently losing acknowledged state. This module implements the
-T2.1 design (docs/plans/IMPROVEMENTS.md): every Write-effect tool call is
+writes or silently losing acknowledged state. Every Write-effect tool call is
 bracketed by durable *intent* and *outcome* records committed to neodymem
 (whose mutating RPCs are fsynced through the append-only log before they
 return, so each ack is a write barrier) plus an fsync'd agent-side journal

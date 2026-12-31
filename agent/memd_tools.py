@@ -14,8 +14,8 @@ of re-issuing; see agent/resume.py).
 
 Paths are resolved inside the memd workspace; reads and writes outside it
 are refused. This bounds the STARTER tools to the workspace by policy; it
-is not a sandbox, and user-supplied tools run with host authority (see the
-honesty constraints in docs/plans/AGENT.md §6).
+is not a sandbox, and user-supplied tools run with host authority (see
+docs/CLAIM_LEDGER.md).
 
 Python 3.9 compatible, standard library only.
 """

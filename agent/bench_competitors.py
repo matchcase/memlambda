@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""T0.2 competitor benchmark: real memory systems on the oracle workload.
+"""Competitor benchmark: real memory systems on the oracle workload.
 
 Extends bench_consistency.py beyond its in-process idealizations (lww, rag)
 to REAL competitor systems, scored on the identical scripted event stream
@@ -20,7 +20,7 @@ decision-input contamination):
 Not here, and why: Zep is cloud-only (no self-hosted scoring path for this
 harness); Letta/MemGPT needs its own server + model config and its memory
 is agent-state, not a queryable store; an adapter would benchmark our
-adapter, not the system. Both are documented candidates in TASKS.
+adapter, not the system.
 
 Contamination for mem0 is judged BY CONTENT: mem0 rewrites and merges
 memories, so assembled inputs are not 1:1 with assertions. Each retrieved
@@ -32,13 +32,19 @@ are counted separately (parse coverage is reported) and never contaminate;
 every judgment call here favours the competitor. vector-rag stores verbatim
 utterances, so it uses the same keyed Supersede as the built-in conditions.
 
-Setup (NOT the 3.9-stdlib CI battery; needs the bench venv + local models):
+Setup (optional benchmark venv plus OpenAI-compatible LLM and embedding servers):
   python3 -m venv .venv-bench && .venv-bench/bin/pip install -r agent/requirements-bench.txt
-  L=~/.local/opt/llama-b9986; M=~/.cache/llama.cpp/models
-  LD_LIBRARY_PATH=$L $L/llama-server -m $M/<llm>.gguf --port 8090 -ngl 99 -c 8192 --jinja
-  LD_LIBRARY_PATH=$L $L/llama-server -m $M/Qwen3-Embedding-0.6B-Q8_0.gguf \
+  export LLAMA_SERVER_BIN=/path/to/llama-server
+  export MODELS_DIR=/path/to/gguf-models
+  "$LLAMA_SERVER_BIN" -m "$MODELS_DIR/<llm>.gguf" --port 8090 -ngl 99 -c 8192 --jinja
+  "$LLAMA_SERVER_BIN" -m "$MODELS_DIR/Qwen3-Embedding-0.6B-Q8_0.gguf" \
       --port 8091 --embeddings --pooling last -ngl 0 -c 2048
   .venv-bench/bin/python agent/bench_competitors.py --events 60 --seed 7
+
+Endpoints default to BENCH_LLM_URL (http://127.0.0.1:8090/v1) and
+BENCH_EMB_URL (http://127.0.0.1:8091/v1) and may be overridden via
+--llm-url / --emb-url. Pass --llama-server-bin or set LLAMA_SERVER_BIN to
+verify a local llama-server binary path.
 
 --actions adds the query->action tier: at every decision query the SAME
 LLM actor (same model, same prompt shape, temperature 0) reads the
@@ -55,7 +61,8 @@ measures what an unchecked wrong answer DOES.
 
 Usage: bench_competitors.py [--events 60] [--seed 7] [--json PATH]
        [--conditions mem0,vector-rag,memlambda,lww,rag] [--smoke]
-       [--actions]
+       [--actions] [--llm-url URL] [--emb-url URL]
+       [--llama-server-bin PATH]
 """
 import argparse
 import json
@@ -78,6 +85,7 @@ from bench_consistency import (  # noqa: E402
 
 LLM_URL = os.environ.get("BENCH_LLM_URL", "http://127.0.0.1:8090/v1")
 EMB_URL = os.environ.get("BENCH_EMB_URL", "http://127.0.0.1:8091/v1")
+LLAMA_SERVER_BIN = os.environ.get("LLAMA_SERVER_BIN", "")
 EMB_DIMS = 1024  # Qwen3-Embedding-0.6B
 
 QUESTION = {"write?": "may we write to %s",
@@ -485,14 +493,37 @@ class ActionProbe:
 # Runner
 # ----------------------------------------------------------------------
 
+def resolve_llama_server_bin(path):
+    """Return resolved executable path for llama-server, or None if missing."""
+    if not path:
+        return None
+    expanded = os.path.expanduser(path)
+    if os.path.sep in expanded:
+        return expanded if (os.path.isfile(expanded)
+                            and os.access(expanded, os.X_OK)) else None
+    return shutil.which(expanded)
+
+
 def check_server(url, what):
     try:
         req = urllib.request.Request(url.rsplit("/v1", 1)[0] + "/health")
         with urllib.request.urlopen(req, timeout=5) as r:
             return r.status == 200
     except OSError:
-        print("ERROR: %s server not reachable at %s (see module "
-              "docstring for llama-server setup)" % (what, url))
+        resolved = resolve_llama_server_bin(LLAMA_SERVER_BIN)
+        if not LLAMA_SERVER_BIN:
+            bin_hint = ("LLAMA_SERVER_BIN is unset; set LLAMA_SERVER_BIN "
+                        "or pass --llama-server-bin PATH to launch a local "
+                        "llama-server, or point BENCH_LLM_URL / BENCH_EMB_URL "
+                        "(--llm-url / --emb-url) at a running endpoint.")
+        elif resolved is None:
+            bin_hint = ("LLAMA_SERVER_BIN (%r) was not found or is not "
+                        "executable." % LLAMA_SERVER_BIN)
+        else:
+            bin_hint = ("start %s on the configured port (see module "
+                        "docstring) or pass --llm-url / --emb-url." % resolved)
+        print("ERROR: %s server not reachable at %s. %s"
+              % (what, url, bin_hint))
         return False
 
 
@@ -524,11 +555,22 @@ def smoke():
 
 
 def main():
+    global LLM_URL, EMB_URL, LLAMA_SERVER_BIN
     ap = argparse.ArgumentParser()
     ap.add_argument("--events", type=int, default=60)
     ap.add_argument("--seed", type=int, default=7)
     ap.add_argument("--conditions", default=DEFAULT)
     ap.add_argument("--json", metavar="PATH")
+    ap.add_argument("--llm-url", default=LLM_URL,
+                    help="OpenAI-compatible LLM base URL "
+                         "(default: BENCH_LLM_URL or http://127.0.0.1:8090/v1)")
+    ap.add_argument("--emb-url", default=EMB_URL,
+                    help="OpenAI-compatible embedding base URL "
+                         "(default: BENCH_EMB_URL or http://127.0.0.1:8091/v1)")
+    ap.add_argument("--llama-server-bin", default=LLAMA_SERVER_BIN,
+                    metavar="PATH",
+                    help="path to local llama-server binary "
+                         "(default: LLAMA_SERVER_BIN env var)")
     ap.add_argument("--smoke", action="store_true",
                     help="3-assert mem0 pipeline check instead of a run")
     ap.add_argument("--actions", action="store_true",
@@ -536,9 +578,18 @@ def main():
                          "query; memlambda actions pass the typed gate)")
     args = ap.parse_args()
 
+    LLM_URL = args.llm_url
+    EMB_URL = args.emb_url
+    LLAMA_SERVER_BIN = args.llama_server_bin
+
     names = [n.strip() for n in args.conditions.split(",") if n.strip()]
     needs_llm = "mem0" in names or args.smoke or args.actions
     needs_emb = needs_llm or "vector-rag" in names
+    if (needs_llm or needs_emb) and LLAMA_SERVER_BIN:
+        if resolve_llama_server_bin(LLAMA_SERVER_BIN) is None:
+            print("ERROR: --llama-server-bin / LLAMA_SERVER_BIN %r does not "
+                  "exist or is not executable." % LLAMA_SERVER_BIN)
+            return 2
     if needs_llm and not check_server(LLM_URL, "LLM"):
         return 2
     if needs_emb and not check_server(EMB_URL, "embedding"):
